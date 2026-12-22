@@ -1401,12 +1401,19 @@
     let audioCtx = null;
     let noiseBuffer = null;
 
-    function getAudio() {
+    function unlockAudio() {
+      try {
+        if ('audioSession' in navigator) {
+          navigator.audioSession.type = 'playback';
+        }
+      } catch (e) {}
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (Ctx) audioCtx = new Ctx();
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
       if (audioCtx && !noiseBuffer) {
         const len = audioCtx.sampleRate * 0.6;
         noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -1415,6 +1422,22 @@
       }
       return audioCtx;
     }
+
+    function getAudio() {
+      return unlockAudio();
+    }
+
+    // Re-unlock iPadOS Web Audio on any tap or when returning to the app
+    ['touchstart', 'pointerdown', 'click'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (soundEnabled) unlockAudio();
+      }, { passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && soundEnabled && audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+    });
 
     function playNoise({ duration = 0.14, delay = 0, filterType = 'bandpass', freqStart = 1200, freqEnd = 400, q = 1.5, vol = 0.35 }) {
       if (!soundEnabled) return;
