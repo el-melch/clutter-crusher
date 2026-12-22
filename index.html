@@ -30,24 +30,27 @@
 
     html, body {
       margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       overscroll-behavior: none;
+      overflow: hidden;
     }
 
     body {
       font-family: 'Fredoka', system-ui, sans-serif;
       color: var(--dark-wood);
-      background: #f5e6c8;
-      overflow-x: hidden;
+      background: url('assets/bedroom-bg.jpg') center bottom / cover no-repeat #f5e6c8;
     }
 
     .app-shell {
-      min-height: 100vh;
-      min-height: 100dvh;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      position: relative;
+      overflow: hidden;
     }
 
     .stitched-panel {
@@ -94,6 +97,9 @@
     /* ================= PROFILE SELECT SCREEN ================= */
     #select-screen {
       flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -267,10 +273,10 @@
     /* ================= BATTLE SCREEN ================= */
     #battle-screen {
       display: none;
+      flex: 1;
       flex-direction: column;
-      min-height: 100vh;
-      min-height: 100dvh;
-      height: 100dvh;
+      width: 100%;
+      height: 100%;
       background: url('assets/bedroom-bg.jpg') center bottom / cover no-repeat;
       position: relative;
       overflow: hidden;
@@ -953,14 +959,146 @@
       text-align: center;
     }
     #toast.show { transform: translateX(-50%) translateY(0); }
+    /* ================= PARENT PIN LOCK OVERLAY ================= */
+    .select-parent-bar {
+      position: absolute;
+      top: max(14px, calc(env(safe-area-inset-top) + 8px));
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      gap: 8px;
+      z-index: 6;
+    }
+    .parent-mini-btn {
+      background: rgba(255, 248, 235, 0.92);
+      color: var(--dark-wood);
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    #pin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        linear-gradient(rgba(45, 28, 16, 0.72), rgba(45, 28, 16, 0.78)),
+        url('assets/bedroom-bg.jpg') center / cover no-repeat;
+      backdrop-filter: blur(6px);
+    }
+    #pin-overlay.unlocked {
+      display: none;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 24px 22px 22px;
+      text-align: center;
+    }
+    .pin-card.shake {
+      animation: screenShakeMed 0.35s ease-out;
+    }
+    .pin-card h2 {
+      margin: 0 0 4px;
+      font-size: 1.55rem;
+    }
+    .pin-subtitle {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: #7c553a;
+      font-weight: 600;
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 0 0 16px;
+    }
+    .pin-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 3px solid var(--dark-wood);
+      background: #eadbc2;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .pin-dot.filled {
+      background: #f0a726;
+      transform: scale(1.15);
+    }
+    .pin-dot.error {
+      background: #e04f4f;
+    }
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 270px;
+      margin: 0 auto;
+    }
+    .pin-key {
+      background: #fff;
+      color: var(--dark-wood);
+      font-size: 1.45rem;
+      padding: 12px 0;
+      border-radius: 16px;
+    }
+    .pin-key.action-key {
+      background: #f4e3c1;
+      font-size: 1rem;
+    }
+    .pin-hint {
+      margin: 14px 0 0;
+      font-size: 0.78rem;
+      color: #9e7556;
+    }
+
   </style>
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
   <div id="toast"></div>
 
+  <div id="pin-overlay">
+    <div class="stitched-panel pin-card" id="pin-card">
+      <h2 id="pin-title">🔒 Parent Lock</h2>
+      <p class="pin-subtitle" id="pin-subtitle">Enter 4-digit Parent PIN to play</p>
+      <div class="pin-dots" id="pin-dots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div class="pin-keypad" id="pin-keypad">
+        <button class="btn-stitch pin-key" data-digit="1">1</button>
+        <button class="btn-stitch pin-key" data-digit="2">2</button>
+        <button class="btn-stitch pin-key" data-digit="3">3</button>
+        <button class="btn-stitch pin-key" data-digit="4">4</button>
+        <button class="btn-stitch pin-key" data-digit="5">5</button>
+        <button class="btn-stitch pin-key" data-digit="6">6</button>
+        <button class="btn-stitch pin-key" data-digit="7">7</button>
+        <button class="btn-stitch pin-key" data-digit="8">8</button>
+        <button class="btn-stitch pin-key" data-digit="9">9</button>
+        <button class="btn-stitch pin-key action-key" id="pin-clear">Clear</button>
+        <button class="btn-stitch pin-key" data-digit="0">0</button>
+        <button class="btn-stitch pin-key action-key" id="pin-back">⌫</button>
+      </div>
+      <p class="pin-hint" id="pin-hint">Default PIN: 1234 (can be changed once unlocked)</p>
+      <div class="modal-actions" id="pin-cancel-wrap" style="display:none; margin-top:12px;">
+        <button class="btn-stitch hud-btn" id="pin-cancel" style="padding:8px 20px;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-shell">
     <section id="select-screen">
+      <div class="select-parent-bar">
+        <button class="btn-stitch parent-mini-btn" id="btn-change-pin" title="Change Parent PIN">🔑 PIN</button>
+        <button class="btn-stitch parent-mini-btn" id="btn-lock-app" title="Lock Game">🔒 Lock</button>
+      </div>
       <div class="stitched-panel title-banner">
         <h1>CHOOSE YOUR HERO</h1>
         <p>Declutter your room to defeat the Lord of Clutter & earn Swig rewards!</p>
@@ -1688,6 +1826,137 @@
       document.getElementById('battle-screen').style.display = 'none';
       document.getElementById('select-screen').style.display = 'flex';
       renderSelectScreen();
+    /* ==================== PARENT PIN LOCK (ON LAUNCH) ==================== */
+    const PIN_STORAGE_KEY = 'clutter_crusher_parent_pin';
+    let pinEntry = '';
+    let pinMode = 'unlock'; // 'unlock' | 'set_new' | 'confirm_new'
+    let pendingNewPin = '';
+
+    function getSavedPin() {
+      try {
+        const saved = localStorage.getItem(PIN_STORAGE_KEY);
+        if (saved && /^\d{4}$/.test(saved)) return saved;
+      } catch (e) {}
+      return '1234';
+    }
+
+    function savePin(newPin) {
+      try { localStorage.setItem(PIN_STORAGE_KEY, newPin); } catch (e) {}
+    }
+
+    function updatePinDots(isError = false) {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('filled', idx < pinEntry.length);
+        dot.classList.toggle('error', isError);
+      });
+    }
+
+    function openPinOverlay(mode = 'unlock') {
+      pinMode = mode;
+      pinEntry = '';
+      pendingNewPin = '';
+      updatePinDots(false);
+
+      const title = document.getElementById('pin-title');
+      const sub = document.getElementById('pin-subtitle');
+      const hint = document.getElementById('pin-hint');
+      const cancelWrap = document.getElementById('pin-cancel-wrap');
+
+      if (mode === 'unlock') {
+        title.textContent = '🔒 Parent Lock';
+        sub.textContent = 'Enter 4-digit Parent PIN to open Clutter Crusher';
+        hint.style.display = getSavedPin() === '1234' ? 'block' : 'none';
+        cancelWrap.style.display = 'none';
+      } else {
+        title.textContent = '🔑 Set New Parent PIN';
+        sub.textContent = 'Enter a new 4-digit PIN';
+        hint.style.display = 'none';
+        cancelWrap.style.display = 'flex';
+      }
+
+      document.getElementById('pin-overlay').classList.remove('unlocked');
+    }
+
+    function handlePinDigit(digit) {
+      if (pinEntry.length >= 4) return;
+      pinEntry += digit;
+      playPunch({ fStart: 520, fEnd: 420, duration: 0.05, type: 'sine', vol: 0.12 });
+      updatePinDots(false);
+
+      if (pinEntry.length === 4) {
+        setTimeout(evaluatePin, 140);
+      }
+    }
+
+    function evaluatePin() {
+      const card = document.getElementById('pin-card');
+      if (pinMode === 'unlock') {
+        if (pinEntry === getSavedPin()) {
+          document.getElementById('pin-overlay').classList.add('unlocked');
+          pinEntry = '';
+          updatePinDots(false);
+          SFX.stuffie();
+        } else {
+          updatePinDots(true);
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+          playPunch({ fStart: 180, fEnd: 95, duration: 0.18, type: 'sawtooth', vol: 0.22 });
+          setTimeout(() => {
+            pinEntry = '';
+            updatePinDots(false);
+          }, 420);
+        }
+      } else if (pinMode === 'set_new') {
+        pendingNewPin = pinEntry;
+        pinEntry = '';
+        pinMode = 'confirm_new';
+        document.getElementById('pin-subtitle').textContent = 'Re-enter new 4-digit PIN to confirm';
+        updatePinDots(false);
+      } else if (pinMode === 'confirm_new') {
+        if (pinEntry === pendingNewPin) {
+          savePin(pinEntry);
+          document.getElementById('pin-overlay').classList.add('unlocked');
+          pinEntry = '';
+          updatePinDots(false);
+          SFX.stuffie();
+          showToast('🔑 Parent PIN updated!');
+        } else {
+          updatePinDots(true);
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+          document.getElementById('pin-subtitle').textContent = 'PINs did not match — try again';
+          setTimeout(() => {
+            pinEntry = '';
+            pinMode = 'set_new';
+            updatePinDots(false);
+          }, 550);
+        }
+      }
+    }
+
+    document.querySelectorAll('#pin-keypad [data-digit]').forEach(btn => {
+      btn.addEventListener('click', () => handlePinDigit(btn.dataset.digit));
+    });
+    document.getElementById('pin-clear').addEventListener('click', () => {
+      pinEntry = '';
+      updatePinDots(false);
+    });
+    document.getElementById('pin-back').addEventListener('click', () => {
+      pinEntry = pinEntry.slice(0, -1);
+      updatePinDots(false);
+    });
+    document.getElementById('pin-cancel').addEventListener('click', () => {
+      document.getElementById('pin-overlay').classList.add('unlocked');
+    });
+    document.getElementById('btn-lock-app').addEventListener('click', () => openPinOverlay('unlock'));
+    document.getElementById('btn-change-pin').addEventListener('click', () => openPinOverlay('set_new'));
+
+    // Require Parent PIN on every fresh launch
+    openPinOverlay('unlock');
+
     }
 
     function renderBattleScreen() {
@@ -2096,6 +2365,137 @@
     });
 
     renderSelectScreen();
+    /* ==================== PARENT PIN LOCK (ON LAUNCH) ==================== */
+    const PIN_STORAGE_KEY = 'clutter_crusher_parent_pin';
+    let pinEntry = '';
+    let pinMode = 'unlock'; // 'unlock' | 'set_new' | 'confirm_new'
+    let pendingNewPin = '';
+
+    function getSavedPin() {
+      try {
+        const saved = localStorage.getItem(PIN_STORAGE_KEY);
+        if (saved && /^\d{4}$/.test(saved)) return saved;
+      } catch (e) {}
+      return '1234';
+    }
+
+    function savePin(newPin) {
+      try { localStorage.setItem(PIN_STORAGE_KEY, newPin); } catch (e) {}
+    }
+
+    function updatePinDots(isError = false) {
+      const dots = document.querySelectorAll('#pin-dots .pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('filled', idx < pinEntry.length);
+        dot.classList.toggle('error', isError);
+      });
+    }
+
+    function openPinOverlay(mode = 'unlock') {
+      pinMode = mode;
+      pinEntry = '';
+      pendingNewPin = '';
+      updatePinDots(false);
+
+      const title = document.getElementById('pin-title');
+      const sub = document.getElementById('pin-subtitle');
+      const hint = document.getElementById('pin-hint');
+      const cancelWrap = document.getElementById('pin-cancel-wrap');
+
+      if (mode === 'unlock') {
+        title.textContent = '🔒 Parent Lock';
+        sub.textContent = 'Enter 4-digit Parent PIN to open Clutter Crusher';
+        hint.style.display = getSavedPin() === '1234' ? 'block' : 'none';
+        cancelWrap.style.display = 'none';
+      } else {
+        title.textContent = '🔑 Set New Parent PIN';
+        sub.textContent = 'Enter a new 4-digit PIN';
+        hint.style.display = 'none';
+        cancelWrap.style.display = 'flex';
+      }
+
+      document.getElementById('pin-overlay').classList.remove('unlocked');
+    }
+
+    function handlePinDigit(digit) {
+      if (pinEntry.length >= 4) return;
+      pinEntry += digit;
+      playPunch({ fStart: 520, fEnd: 420, duration: 0.05, type: 'sine', vol: 0.12 });
+      updatePinDots(false);
+
+      if (pinEntry.length === 4) {
+        setTimeout(evaluatePin, 140);
+      }
+    }
+
+    function evaluatePin() {
+      const card = document.getElementById('pin-card');
+      if (pinMode === 'unlock') {
+        if (pinEntry === getSavedPin()) {
+          document.getElementById('pin-overlay').classList.add('unlocked');
+          pinEntry = '';
+          updatePinDots(false);
+          SFX.stuffie();
+        } else {
+          updatePinDots(true);
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+          playPunch({ fStart: 180, fEnd: 95, duration: 0.18, type: 'sawtooth', vol: 0.22 });
+          setTimeout(() => {
+            pinEntry = '';
+            updatePinDots(false);
+          }, 420);
+        }
+      } else if (pinMode === 'set_new') {
+        pendingNewPin = pinEntry;
+        pinEntry = '';
+        pinMode = 'confirm_new';
+        document.getElementById('pin-subtitle').textContent = 'Re-enter new 4-digit PIN to confirm';
+        updatePinDots(false);
+      } else if (pinMode === 'confirm_new') {
+        if (pinEntry === pendingNewPin) {
+          savePin(pinEntry);
+          document.getElementById('pin-overlay').classList.add('unlocked');
+          pinEntry = '';
+          updatePinDots(false);
+          SFX.stuffie();
+          showToast('🔑 Parent PIN updated!');
+        } else {
+          updatePinDots(true);
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
+          document.getElementById('pin-subtitle').textContent = 'PINs did not match — try again';
+          setTimeout(() => {
+            pinEntry = '';
+            pinMode = 'set_new';
+            updatePinDots(false);
+          }, 550);
+        }
+      }
+    }
+
+    document.querySelectorAll('#pin-keypad [data-digit]').forEach(btn => {
+      btn.addEventListener('click', () => handlePinDigit(btn.dataset.digit));
+    });
+    document.getElementById('pin-clear').addEventListener('click', () => {
+      pinEntry = '';
+      updatePinDots(false);
+    });
+    document.getElementById('pin-back').addEventListener('click', () => {
+      pinEntry = pinEntry.slice(0, -1);
+      updatePinDots(false);
+    });
+    document.getElementById('pin-cancel').addEventListener('click', () => {
+      document.getElementById('pin-overlay').classList.add('unlocked');
+    });
+    document.getElementById('btn-lock-app').addEventListener('click', () => openPinOverlay('unlock'));
+    document.getElementById('btn-change-pin').addEventListener('click', () => openPinOverlay('set_new'));
+
+    // Require Parent PIN on every fresh launch
+    openPinOverlay('unlock');
+
   </script>
 </body>
 </html>
