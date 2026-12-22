@@ -319,6 +319,13 @@
       padding: 6px 10px;
       opacity: 0.92;
     }
+    .hud-icon {
+      width: 1.1em;
+      height: 1.1em;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
 
     .hud-badges {
       display: flex;
@@ -1111,8 +1118,8 @@
     <section id="battle-screen">
       <header class="battle-hud">
         <div class="hud-left">
-          <button class="btn-stitch hud-btn" id="btn-back">⬅ Heroes</button>
-          <button class="btn-stitch hud-btn undo-btn" id="btn-undo" disabled>↩ Undo</button>
+          <button class="btn-stitch hud-btn" id="btn-back"><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span>Heroes</span></button>
+          <button class="btn-stitch hud-btn undo-btn" id="btn-undo" disabled><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-5a6 6 0 0 0-6-6H4"/></svg><span>Undo</span></button>
           <button class="btn-stitch hud-btn" id="btn-sound" title="Toggle Sound">🔊</button>
         </div>
 
@@ -1134,7 +1141,7 @@
               🧸 Stuffies: <span id="stuffies-count">0</span>
             </div>
           </div>
-          <button class="btn-stitch hud-btn reset-btn" id="btn-reset" title="Reset this child's progress">↺ Reset</button>
+          <button class="btn-stitch hud-btn reset-btn" id="btn-reset" title="Reset this child's progress"><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 4 3 10 9 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 10"/></svg><span>Reset</span></button>
         </div>
       </header>
 
