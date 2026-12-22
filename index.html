@@ -1,0 +1,2085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Clutter Crusher RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream: #fff8eb;
+      --stitch-brown: #8b5e3c;
+      --dark-wood: #4e3322;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      color: var(--dark-wood);
+      background: #f5e6c8;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .stitched-panel {
+      background: var(--cream);
+      border: 4px solid var(--stitch-brown);
+      border-radius: 22px;
+      box-shadow: 0 6px 0 rgba(78, 51, 34, 0.28), inset 0 0 0 4px var(--cream), inset 0 0 0 6px #d4b48c;
+      position: relative;
+    }
+
+    .btn-stitch {
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      border: 3px solid var(--dark-wood);
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 4px 0 var(--dark-wood);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-stitch::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 2px dashed rgba(255, 255, 255, 0.45);
+      border-radius: 11px;
+      pointer-events: none;
+    }
+    .btn-stitch:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-stitch:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--dark-wood);
+    }
+    .btn-stitch:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* ================= PROFILE SELECT SCREEN ================= */
+    #select-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 36px;
+      background:
+        linear-gradient(rgba(255, 248, 235, 0.28), rgba(255, 248, 235, 0.18)),
+        url('assets/bedroom-bg.jpg') center / cover no-repeat;
+      position: relative;
+    }
+
+    .title-banner {
+      padding: 12px 34px;
+      margin: 8px 0 22px;
+      text-align: center;
+      background: #fff6df;
+    }
+    .title-banner h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 2.7rem);
+      letter-spacing: 1px;
+      color: #5b361e;
+      text-shadow: 2px 2px 0 #ffd88a;
+    }
+    .title-banner p {
+      margin: 4px 0 0;
+      font-size: 1rem;
+      color: #84593a;
+      font-weight: 600;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(210px, 255px));
+      gap: 18px;
+      width: 100%;
+      max-width: 1080px;
+      justify-content: center;
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: repeat(2, minmax(200px, 280px)); }
+    }
+    @media (max-width: 500px) {
+      .hero-grid { grid-template-columns: 1fr; max-width: 320px; }
+    }
+
+    .hero-card {
+      border-radius: 24px;
+      padding: 14px 14px 16px;
+      border: 4px solid var(--dark-wood);
+      box-shadow: 0 8px 0 rgba(78, 51, 34, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 2.5px dashed rgba(255, 255, 255, 0.55);
+      border-radius: 17px;
+      pointer-events: none;
+    }
+    .hero-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 14px 0 rgba(78, 51, 34, 0.25);
+    }
+
+    .hero-card[data-hero="kent"]  { background: linear-gradient(180deg, #5d94c7, #4171a0); }
+    .hero-card[data-hero="noah"]  { background: linear-gradient(180deg, #df7566, #bd4f42); }
+    .hero-card[data-hero="jayne"] { background: linear-gradient(180deg, #a279cc, #7d53a8); }
+    .hero-card[data-hero="avee"]  { background: linear-gradient(180deg, #77ad68, #548747); }
+
+    .card-ribbon {
+      background: var(--cream);
+      border: 3px solid var(--dark-wood);
+      border-radius: 14px;
+      padding: 5px 16px;
+      text-align: center;
+      width: 90%;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.18);
+      z-index: 1;
+    }
+    .card-ribbon .hero-name {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--dark-wood);
+    }
+    .card-ribbon .hero-class {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #8a5b3b;
+    }
+
+    .hero-art-box {
+      width: 185px;
+      height: 185px;
+      margin: 8px 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .hero-art-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 6px rgba(0,0,0,0.28));
+    }
+
+    .card-progress {
+      width: 92%;
+      background: rgba(255, 248, 235, 0.94);
+      border: 2.5px solid var(--dark-wood);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      z-index: 1;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    .mini-bar-track {
+      height: 10px;
+      background: #e2d1b5;
+      border-radius: 99px;
+      border: 2px solid var(--dark-wood);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b6b, #ff9f43);
+      transition: width 0.3s ease;
+    }
+    .mini-bar-fill.phase2 {
+      background: linear-gradient(90deg, #a55eea, #ff6b81);
+    }
+    .reward-pills {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      border: 2px solid var(--dark-wood);
+      background: #ffe799;
+    }
+    .pill.treat { background: #ffd1e3; }
+
+    .select-btn {
+      background: linear-gradient(180deg, #ffd15c, #f0a726);
+      color: var(--dark-wood);
+      padding: 8px 24px;
+      font-size: 1rem;
+      z-index: 1;
+      width: 82%;
+    }
+
+    /* ================= BATTLE SCREEN ================= */
+    #battle-screen {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+      background: url('assets/bedroom-bg.jpg') center bottom / cover no-repeat;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #battle-screen.screen-shake-med {
+      animation: screenShakeMed 0.32s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+    #battle-screen.screen-shake-big {
+      animation: screenShakeBig 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .battle-hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      z-index: 5;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: var(--cream);
+      color: var(--dark-wood);
+      padding: 7px 14px;
+      font-size: 0.92rem;
+    }
+    .hud-btn.undo-btn { background: #ffe9a8; }
+    .hud-btn.reset-btn {
+      background: #f9d4d4;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      opacity: 0.92;
+    }
+
+    .hud-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stat-badge {
+      background: var(--cream);
+      border: 3px solid var(--dark-wood);
+      border-radius: 14px;
+      padding: 5px 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(78, 51, 34, 0.25);
+    }
+    .crit-pips {
+      display: inline-flex;
+      gap: 3px;
+      margin-left: 2px;
+    }
+    .crit-pip {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid var(--dark-wood);
+      background: #e6d5b8;
+    }
+    .crit-pip.filled { background: #ffb800; }
+    .crit-pip.ready {
+      background: #ff4757;
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    .battle-title-banner {
+      padding: 6px 22px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .battle-title-banner.phase2 {
+      background: #fff0f6;
+      border-color: #9b2c68;
+      color: #821d54;
+    }
+
+    .boss-hp-wrap {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 0 16px;
+      z-index: 4;
+    }
+    .boss-hp-card { padding: 10px 16px; }
+    .boss-hp-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .boss-name-label {
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .phase-chip {
+      font-size: 0.78rem;
+      padding: 2px 9px;
+      border-radius: 99px;
+      border: 2px solid var(--dark-wood);
+      background: #ffd15c;
+    }
+    .phase-chip.p2 {
+      background: #ff7eb3;
+      color: #fff;
+    }
+    .hp-bar-outer {
+      height: 24px;
+      background: #e8d8be;
+      border: 3px solid var(--dark-wood);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+    .hp-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, #ff5252, #ff8a3d);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    .hp-bar-inner.phase2 {
+      background: linear-gradient(90deg, #9b51e0, #ff4f8b);
+    }
+    .hp-bar-inner::after {
+      content: "";
+      position: absolute;
+      top: 3px; left: 8px; right: 8px; height: 6px;
+      background: rgba(255,255,255,0.35);
+      border-radius: 99px;
+    }
+    .hp-text-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--dark-wood);
+      text-shadow: 0 1px 0 rgba(255,255,255,0.85);
+    }
+
+    /* Arena */
+    .arena {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      padding: 12px 24px 26px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      min-height: 300px;
+    }
+
+    .fighter {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+    #hero-fighter.attacking-front { z-index: 10; }
+
+    .hero-stage-art {
+      width: clamp(175px, 26vw, 275px);
+      height: clamp(175px, 26vw, 275px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: idleBob 2.6s ease-in-out infinite;
+    }
+    .hero-stage-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 12px 8px rgba(40, 24, 12, 0.35));
+    }
+
+    .boss-stage-art {
+      width: clamp(210px, 32vw, 335px);
+      height: clamp(210px, 32vw, 335px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: bossFloat 3s ease-in-out infinite;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .boss-stage-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 10px rgba(40, 24, 12, 0.38));
+    }
+    /* Phase 2: Larger, towering, and more imposing WITHOUT changing layout/edges! */
+    .boss-stage-art.phase2 {
+      animation: bossFloatImposing 2.8s ease-in-out infinite;
+    }
+    .boss-stage-art.phase2 img {
+      transform: scale(1.32);
+      transform-origin: bottom center;
+      filter:
+        drop-shadow(0 0 18px rgba(175, 76, 255, 0.55))
+        drop-shadow(0 0 8px rgba(255, 208, 70, 0.55))
+        drop-shadow(0 20px 14px rgba(32, 14, 48, 0.55));
+    }
+    .boss-stage-art.phase2-entrance {
+      animation: bossPhase2Rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    .fighter-tag.phase2-tag {
+      background: linear-gradient(180deg, #4b1d5e, #2d103b);
+      color: #ffe382;
+      border-color: #f5b93b;
+      box-shadow: 0 3px 0 rgba(45, 16, 59, 0.45), 0 0 14px rgba(245, 185, 59, 0.45);
+    }
+
+    .fighter-tag {
+      margin-top: 4px;
+      background: var(--cream);
+      border: 3px solid var(--dark-wood);
+      border-radius: 14px;
+      padding: 4px 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 3px 0 rgba(78, 51, 34, 0.25);
+    }
+
+    /* ================= CUSTOM ATTACK ANIMATIONS & VFX ================= */
+    #vfx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: visible;
+    }
+
+    .vfx-projectile {
+      position: absolute;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-7px) scaleY(1.02); }
+    }
+    @keyframes bossFloat {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(1.5deg); }
+    }
+    @keyframes bossFloatImposing {
+      0%, 100% { transform: translateY(0) scale(1) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) scale(1.035) rotate(1.5deg); }
+    }
+    @keyframes bossPhase2Rise {
+      0%   { transform: scale(0.62) translateY(35px); filter: brightness(2.2); }
+      45%  { transform: scale(1.16) translateY(-18px) rotate(-3deg); filter: brightness(1.4); }
+      72%  { transform: scale(0.97) translateY(4px) rotate(2deg); filter: brightness(1.1); }
+      100% { transform: scale(1) translateY(0) rotate(0deg); filter: brightness(1); }
+    }
+    #battle-screen.phase2-mood::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 72% 48%, rgba(145, 55, 220, 0.16), rgba(35, 12, 52, 0.28) 75%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Melee characters charge ALL THE WAY across the arena using --melee-dx */
+    @keyframes kentDash {
+      0%   { transform: translate(0, 0) scale(1) rotate(0deg); }
+      16%  { transform: translate(-24px, 4px) scale(0.95, 1.05) rotate(-8deg); }
+      44%  { transform: translate(var(--melee-dx, 320px), -22px) scale(1.14) rotate(12deg); }
+      56%  { transform: translate(calc(var(--melee-dx, 320px) + 18px), 4px) scale(1.18) rotate(16deg); }
+      74%  { transform: translate(calc(var(--melee-dx, 320px) * 0.55), -18px) scale(1.04) rotate(-5deg); }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+    }
+
+    @keyframes jayneZip {
+      0%   { transform: translate(0, 0) scale(1) rotate(0deg); }
+      14%  { transform: translate(-20px, 8px) scale(1.06, 0.92) rotate(-10deg); }
+      42%  { transform: translate(var(--melee-dx, 320px), -34px) scale(1.14) rotate(14deg); }
+      58%  { transform: translate(calc(var(--melee-dx, 320px) + 16px), -6px) scale(1.16) rotate(-10deg); }
+      78%  { transform: translate(calc(var(--melee-dx, 320px) * 0.45), -24px) scale(1.02) rotate(-8deg); }
+      100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+    }
+
+    /* Ranged characters (Mage & Archer) cast/shoot from position */
+    @keyframes noahCast {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-22px) scale(1.1) rotate(-5deg); filter: drop-shadow(0 0 18px #ffe066); }
+      68% { transform: translateY(-8px) rotate(5deg); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes aveeShoot {
+      0% { transform: translateX(0) rotate(0); }
+      28% { transform: translateX(-16px) rotate(-6deg) scale(1.06); }
+      56% { transform: translateX(16px) rotate(4deg); }
+      100% { transform: translateX(0) rotate(0); }
+    }
+
+    .anim-kent  { animation: kentDash 0.68s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+    .anim-jayne { animation: jayneZip 0.64s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+    .anim-noah  { animation: noahCast 0.52s ease-out !important; }
+    .anim-avee  { animation: aveeShoot 0.48s ease-out !important; }
+
+    @keyframes bossHit {
+      0%   { transform: translateX(0) scale(1); filter: brightness(1); }
+      15%  { transform: translateX(30px) scale(0.92, 1.08) rotate(9deg); filter: brightness(1.65); }
+      38%  { transform: translateX(-20px) scale(1.06, 0.94) rotate(-7deg); filter: brightness(1.25); }
+      62%  { transform: translateX(14px) rotate(4deg); filter: brightness(1.08); }
+      82%  { transform: translateX(-6px) rotate(-2deg); }
+      100% { transform: translateX(0) scale(1) rotate(0); filter: brightness(1); }
+    }
+
+    @keyframes screenShakeMed {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 5px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-4px, 2px); }
+    }
+
+    @keyframes screenShakeBig {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      12% { transform: translate(-14px, 9px) rotate(-0.8deg); }
+      26% { transform: translate(14px, -10px) rotate(0.8deg); }
+      40% { transform: translate(-11px, -7px) rotate(-0.5deg); }
+      55% { transform: translate(10px, 8px) rotate(0.5deg); }
+      72% { transform: translate(-6px, 4px) rotate(-0.2deg); }
+      86% { transform: translate(4px, -3px) rotate(0deg); }
+    }
+
+    .anim-hit { animation: bossHit 0.54s ease-out !important; }
+
+    @keyframes flyAcross {
+      0%   { transform: translate(0, 0) scale(0.85) rotate(-6deg); opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.15) rotate(6deg); opacity: 0; }
+    }
+    @keyframes slashSweep {
+      0%   { transform: translate(-50%, -50%) scale(0.4) rotate(-35deg); opacity: 0; }
+      30%  { opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.4) rotate(22deg); opacity: 0; }
+    }
+    @keyframes impactPop {
+      0%   { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+      60%  { transform: translate(-50%, -50%) scale(1.3) rotate(25deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.65) rotate(45deg); opacity: 0; }
+    }
+
+    @keyframes floatDamage {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+      25% { opacity: 1; transform: translate(-50%, -30px) scale(1.3); }
+      100% { opacity: 0; transform: translate(-50%, -105px) scale(1); }
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.25); }
+    }
+
+    .damage-popup {
+      position: absolute;
+      top: 10%;
+      left: 50%;
+      font-size: 2.3rem;
+      font-weight: 700;
+      color: #ffeb3b;
+      -webkit-text-stroke: 2px var(--dark-wood);
+      text-shadow: 0 4px 0 var(--dark-wood);
+      pointer-events: none;
+      z-index: 25;
+      white-space: nowrap;
+      animation: floatDamage 1.05s ease-out forwards;
+    }
+    .damage-popup.crit {
+      font-size: 2.75rem;
+      color: #ff6b81;
+    }
+    .damage-popup.stuffie {
+      font-size: 1.55rem;
+      color: #ffb8d9;
+    }
+    .damage-popup.super {
+      font-size: 3rem;
+      color: #ffe066;
+      -webkit-text-stroke: 2.5px #4e3322;
+      text-shadow: 0 5px 0 #c94a14, 0 0 22px #ffe066;
+    }
+
+    /* Super-Powered Upgrade Banner & Flash */
+    .super-banner {
+      position: absolute;
+      top: 16%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.5);
+      background: linear-gradient(180deg, #fff176, #ff9f1c);
+      color: #4e3322;
+      border: 4px solid #4e3322;
+      border-radius: 22px;
+      padding: 12px 26px;
+      font-size: clamp(1.15rem, 2.8vw, 1.75rem);
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow: 0 8px 0 #4e3322, 0 0 32px rgba(255, 215, 64, 0.9);
+      z-index: 30;
+      pointer-events: none;
+      animation: superBannerPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .super-banner small {
+      display: block;
+      font-size: 0.72em;
+      color: #7c2d12;
+      margin-top: 2px;
+    }
+    @keyframes superBannerPop {
+      0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.4) rotate(-4deg); }
+      18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(1deg); }
+      30%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+      80%  { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
+      100% { opacity: 0; transform: translate(-50%, -80%) scale(1.15); }
+    }
+    .hero-stage-art.super-glow {
+      filter: drop-shadow(0 0 26px #ffe066) drop-shadow(0 0 12px #ff7b00) !important;
+    }
+    @keyframes shockwaveRing {
+      0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+    }
+    .super-ring {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 10px solid #ffe066;
+      box-shadow: 0 0 24px #ff8800, inset 0 0 18px #fff59d;
+      pointer-events: none;
+      animation: shockwaveRing 0.58s ease-out forwards;
+    }
+
+    /* ================= BOTTOM COMMAND BAR ================= */
+    .command-dock {
+      background:
+        repeating-linear-gradient(90deg, #e7b95a 0 44px, #cf7062 44px 88px, #6ea671 88px 132px, #5d8ec2 132px 176px, #9b73bf 176px 220px);
+      border-top: 5px solid var(--dark-wood);
+      padding: 14px 12px 18px;
+      box-shadow: 0 -4px 14px rgba(0,0,0,0.2);
+      z-index: 5;
+    }
+
+    .command-grid {
+      max-width: 1020px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 780px) {
+      .command-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 440px) {
+      .command-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .action-btn {
+      flex-direction: column;
+      padding: 10px 6px;
+      min-height: 92px;
+      color: var(--dark-wood);
+      text-align: center;
+      gap: 3px;
+    }
+    .action-btn .act-icon {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .action-btn .act-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 3px 2px rgba(78, 51, 34, 0.3));
+      pointer-events: none;
+    }
+    .boss-stage-art.boss-ko {
+      animation: none !important;
+      transform: translateY(14px);
+    }
+    .action-btn .act-name { font-size: 0.95rem; font-weight: 700; line-height: 1.1; }
+    .action-btn .act-val {
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(255,255,255,0.78);
+      padding: 1px 8px;
+      border-radius: 99px;
+      border: 2px solid rgba(78, 51, 34, 0.25);
+    }
+
+    .btn-small   { background: linear-gradient(180deg, #ffe066, #f3be36); }
+    .btn-medium  { background: linear-gradient(180deg, #8ed67e, #63b254); }
+    .btn-large   { background: linear-gradient(180deg, #f27c72, #d95248); color: #fff; }
+    .btn-large .act-val { color: var(--dark-wood); }
+    .btn-trash   { background: linear-gradient(180deg, #8aa7e6, #5f7ec7); color: #fff; }
+    .btn-trash .act-val { color: var(--dark-wood); }
+    .btn-stuffie { background: linear-gradient(180deg, #f7a1c4, #df6f9e); color: #fff; }
+    .btn-stuffie .act-val { color: var(--dark-wood); }
+    .btn-upgrade { background: linear-gradient(180deg, #b88ce8, #8c5cc4); color: #fff; }
+    .btn-upgrade .act-val { color: var(--dark-wood); }
+
+    .notif-dot {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      background: #ff4757;
+      color: #fff;
+      border: 3px solid var(--dark-wood);
+      border-radius: 99px;
+      min-width: 26px;
+      height: 26px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      animation: pulse 0.9s infinite alternate;
+      z-index: 3;
+    }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 28, 16, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      padding: 22px 22px 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+      text-align: center;
+    }
+    .modal-box h2 { margin: 0 0 8px; font-size: 1.65rem; }
+
+    .upgrade-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 18px;
+      text-align: left;
+    }
+    .upgrade-item {
+      background: #fff;
+      border: 3px solid var(--dark-wood);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .upgrade-item.unlocked { background: #fff9e0; border-color: #c98614; }
+    .upgrade-item.used { background: #eee6da; opacity: 0.72; }
+
+    .upg-info h3 { margin: 0 0 2px; font-size: 1.05rem; }
+    .upg-info p { margin: 0; font-size: 0.85rem; color: #6b4b35; }
+    .upg-progress { font-size: 0.78rem; font-weight: 700; color: #9e6b43; margin-top: 4px; }
+
+    .upg-status-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--dark-wood);
+      white-space: nowrap;
+    }
+    .upg-status-tag.active { background: #a8e6a3; }
+    .upg-status-tag.locked { background: #e8dfd1; }
+    .upg-status-tag.used   { background: #d6ccc2; }
+
+    .upg-fire-btn {
+      background: linear-gradient(180deg, #ffcf4d, #f09c1f);
+      color: var(--dark-wood);
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .victory-art-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 14px 0;
+      flex-wrap: wrap;
+    }
+    .victory-art-row img {
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 6px rgba(0,0,0,0.22));
+    }
+    .victory-banner-text {
+      background: linear-gradient(180deg, #ffe27a, #f7b83c);
+      border: 3px solid var(--dark-wood);
+      border-radius: 16px;
+      padding: 10px 18px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--dark-wood);
+      margin-bottom: 10px;
+      box-shadow: 0 4px 0 rgba(78, 51, 34, 0.2);
+    }
+    .victory-banner-text.ultimate {
+      background: linear-gradient(180deg, #ffb8da, #f279b1);
+      color: #4e1a34;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    #toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120px);
+      background: #4e3322;
+      color: #fff8eb;
+      padding: 10px 20px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      z-index: 80;
+      transition: transform 0.25s ease;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.28);
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="toast"></div>
+
+  <div class="app-shell">
+    <section id="select-screen">
+      <div class="stitched-panel title-banner">
+        <h1>CHOOSE YOUR HERO</h1>
+        <p>Declutter your room to defeat the Lord of Clutter & earn Swig rewards!</p>
+      </div>
+      <div class="hero-grid" id="hero-grid"></div>
+    </section>
+
+    <section id="battle-screen">
+      <header class="battle-hud">
+        <div class="hud-left">
+          <button class="btn-stitch hud-btn" id="btn-back">⬅ Heroes</button>
+          <button class="btn-stitch hud-btn undo-btn" id="btn-undo" disabled>↩ Undo</button>
+          <button class="btn-stitch hud-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+        </div>
+
+        <div class="stitched-panel battle-title-banner" id="battle-banner">
+          CLEAN-UP BATTLE!
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-badges">
+            <div class="stat-badge" title="Total declutter tasks logged">
+              📦 Items: <span id="items-count">0</span>/10
+              <span class="crit-pips" id="crit-pips" style="display:none;">
+                <span class="crit-pip"></span>
+                <span class="crit-pip"></span>
+                <span class="crit-pip"></span>
+              </span>
+            </div>
+            <div class="stat-badge" title="Stuffies donated">
+              🧸 Stuffies: <span id="stuffies-count">0</span>
+            </div>
+          </div>
+          <button class="btn-stitch hud-btn reset-btn" id="btn-reset" title="Reset this child's progress">↺ Reset</button>
+        </div>
+      </header>
+
+      <div class="boss-hp-wrap">
+        <div class="stitched-panel boss-hp-card">
+          <div class="boss-hp-top">
+            <div class="boss-name-label">
+              <span>LORD OF CLUTTER</span>
+              <span class="phase-chip" id="phase-chip">PHASE 1</span>
+            </div>
+            <span id="boss-status-hint" style="font-size:0.85rem; color:#8b5e3c;">Prize: Swig Soda!</span>
+          </div>
+          <div class="hp-bar-outer">
+            <div class="hp-bar-inner" id="boss-hp-fill" style="width:100%"></div>
+            <div class="hp-text-overlay" id="boss-hp-text">500 / 500 HP</div>
+          </div>
+        </div>
+      </div>
+
+      <main class="arena" id="arena">
+        <div id="vfx-layer"></div>
+
+        <div class="fighter" id="hero-fighter">
+          <div class="hero-stage-art" id="hero-stage-art">
+            <img id="hero-stage-img" src="" alt="Hero" />
+          </div>
+          <div class="fighter-tag" id="hero-stage-tag">Kent • Turtle Knight</div>
+        </div>
+
+        <div class="fighter" id="boss-fighter">
+          <div class="boss-stage-art" id="boss-stage-art">
+            <img id="boss-stage-img" src="assets/boss-phase1.png" alt="Lord of Clutter" />
+          </div>
+          <div class="fighter-tag" id="boss-stage-tag">Lord of Clutter</div>
+        </div>
+      </main>
+
+      <footer class="command-dock">
+        <div class="command-grid">
+          <button class="btn-stitch action-btn btn-small" id="act-small">
+            <span class="act-icon"><img src="assets/icon-small-toy.png" alt="Small Toy" /></span>
+            <span class="act-name">Small Toy</span>
+            <span class="act-val" id="val-small">-25 HP</span>
+          </button>
+
+          <button class="btn-stitch action-btn btn-medium" id="act-medium">
+            <span class="act-icon"><img src="assets/icon-medium-toy.png" alt="Medium Toy" /></span>
+            <span class="act-name">Medium Toy</span>
+            <span class="act-val" id="val-medium">-50 HP</span>
+          </button>
+
+          <button class="btn-stitch action-btn btn-large" id="act-large">
+            <span class="act-icon"><img src="assets/icon-large-toy.png" alt="Large Toy" /></span>
+            <span class="act-name">Large Toy</span>
+            <span class="act-val" id="val-large">-75 HP</span>
+          </button>
+
+          <button class="btn-stitch action-btn btn-trash" id="act-trash">
+            <span class="act-icon"><img src="assets/icon-trash-bag.png" alt="Trash Bag" /></span>
+            <span class="act-name">Trash Bag</span>
+            <span class="act-val" id="val-trash">-25 HP</span>
+          </button>
+
+          <button class="btn-stitch action-btn btn-stuffie" id="act-stuffie">
+            <span class="act-icon"><img src="assets/icon-stuffie.png" alt="Stuffie" /></span>
+            <span class="act-name">Stuffie</span>
+            <span class="act-val">+1 Count</span>
+          </button>
+
+          <button class="btn-stitch action-btn btn-upgrade" id="act-upgrades">
+            <span class="notif-dot" id="upgrade-dot" style="display:none;">!</span>
+            <span class="act-icon"><img src="assets/icon-upgrades.png" alt="Upgrades" /></span>
+            <span class="act-name">Upgrades</span>
+            <span class="act-val" id="val-upgrades">0 / 4</span>
+          </button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="upgrades-modal">
+    <div class="stitched-panel modal-box">
+      <h2>⭐ Hero Upgrades</h2>
+      <p style="margin:0; font-size:0.9rem; color:#7c553a;">Complete decluttering milestones to unlock special boosts!</p>
+      <div class="upgrade-list" id="upgrade-list"></div>
+      <div class="modal-actions">
+        <button class="btn-stitch hud-btn" id="close-upgrades" style="background:#ffe066; padding:10px 26px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="victory-modal">
+    <div class="stitched-panel modal-box">
+      <div class="victory-banner-text" id="victory-headline">You won! You get a Swig soda!</div>
+      <div class="victory-art-row" id="victory-art-row"></div>
+      <p id="victory-subtext" style="font-size:1rem; font-weight:600; margin:6px 0 0; color:#6b462c;"></p>
+      <div class="modal-actions" id="victory-actions"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="reset-modal">
+    <div class="stitched-panel modal-box" style="max-width:420px;">
+      <h2 id="reset-title">Reset Progress?</h2>
+      <p id="reset-desc" style="font-size:0.98rem; color:#6e4930; margin:8px 0 18px;"></p>
+      <div class="modal-actions">
+        <button class="btn-stitch hud-btn" id="reset-cancel" style="padding:10px 22px;">Cancel</button>
+        <button class="btn-stitch hud-btn" id="reset-confirm" style="background:#f27c72; color:#fff; padding:10px 22px;">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==================== HERO ROSTER & 2-FRAME SPRITES ==================== */
+    const HEROES = [
+      { id: 'kent',  name: 'Kent',  role: 'Turtle Knight',  img: 'assets/kent.png',  attackImg: 'assets/kent-attack.png'  },
+      { id: 'noah',  name: 'Noah',  role: 'Red Panda Mage', img: 'assets/noah.png',  attackImg: 'assets/noah-attack.png'  },
+      { id: 'jayne', name: 'Jayne', role: 'Monkey Rogue',   img: 'assets/jayne.png', attackImg: 'assets/jayne-attack.png' },
+      { id: 'avee',  name: 'Avee',  role: 'Dog Ranger',     img: 'assets/avee.png',  attackImg: 'assets/avee-attack.png'  }
+    ];
+
+    const BOSS_SPRITES = {
+      1: { idle: 'assets/boss-phase1.png', hurt: 'assets/boss-phase1-hurt.png', ko: 'assets/boss-phase1-ko.png' },
+      2: { idle: 'assets/boss-phase2.png', hurt: 'assets/boss-phase2-hurt.png', ko: 'assets/boss-phase2-ko.png' }
+    };
+
+    const loadedOptionalSprites = new Set();
+    [
+      ...HEROES.map(h => h.attackImg),
+      BOSS_SPRITES[1].hurt,
+      BOSS_SPRITES[2].hurt,
+      BOSS_SPRITES[1].ko,
+      BOSS_SPRITES[2].ko
+    ].forEach(src => {
+      const im = new Image();
+      im.onload = () => loadedOptionalSprites.add(src);
+      im.src = src;
+    });
+
+    /* ==================== STATE & AUTO-SAVE ==================== */
+    const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
+
+    function defaultProfile() {
+      return {
+        phase: 1,
+        bossHp: 500,
+        smallCount: 0,
+        mediumCount: 0,
+        largeCount: 0,
+        trashCount: 0,
+        stuffies: 0,
+        critCounter: 0,
+        trashBashUsed: false,
+        heavyLifterUsed: false,
+        wonPhase1: false,
+        wonPhase2: false,
+        history: []
+      };
+    }
+
+    let state = loadState();
+    let currentHeroId = null;
+    let soundEnabled = true;
+    let resetStep = 0;
+    let heroPoseTimer = null;
+    let bossPoseTimer = null;
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.profiles) {
+          HEROES.forEach(h => {
+            if (!saved.profiles[h.id]) saved.profiles[h.id] = defaultProfile();
+          });
+          return saved;
+        }
+      } catch (e) {}
+      const profiles = {};
+      HEROES.forEach(h => profiles[h.id] = defaultProfile());
+      return { profiles };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getProfile(id = currentHeroId) { return state.profiles[id]; }
+    function totalItems(p) { return p.smallCount + p.mediumCount + p.largeCount + p.trashCount; }
+
+    function pushUndoSnapshot(p) {
+      const snap = { ...p, history: undefined };
+      p.history = [...(p.history || []), snap].slice(-40);
+    }
+
+    /* ==================== PUNCHY, ITEM-BASED SOUND ENGINE ==================== */
+    let audioCtx = null;
+    let noiseBuffer = null;
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx && !noiseBuffer) {
+        const len = audioCtx.sampleRate * 0.6;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return audioCtx;
+    }
+
+    function playNoise({ duration = 0.14, delay = 0, filterType = 'bandpass', freqStart = 1200, freqEnd = 400, q = 1.5, vol = 0.35 }) {
+      if (!soundEnabled) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.Q.setValueAtTime(q, t);
+      filter.frequency.setValueAtTime(freqStart, t);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + duration);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(t);
+      src.stop(t + duration + 0.02);
+    }
+
+    function playPunch({ fStart = 180, fEnd = 42, duration = 0.18, delay = 0, type = 'sine', vol = 0.48 }) {
+      if (!soundEnabled) return;
+      const ctx = getAudio();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(fStart, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(25, fEnd), t + duration);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + duration + 0.02);
+    }
+
+    const SFX = {
+      // Launch / Swing Sounds (played right when the hero moves)
+      swingKent: () => {
+        // Big wooden ruler whoosh!
+        playNoise({ duration: 0.22, filterType: 'bandpass', freqStart: 350, freqEnd: 1400, q: 1.8, vol: 0.28 });
+      },
+      swingJayne: () => {
+        // Fast rogue dash + crisp metallic scissor SNIP!
+        playNoise({ duration: 0.16, filterType: 'bandpass', freqStart: 600, freqEnd: 2400, q: 2, vol: 0.24 });
+        playNoise({ duration: 0.06, delay: 0.14, filterType: 'highpass', freqStart: 3200, freqEnd: 5000, q: 2.5, vol: 0.26 });
+      },
+      swingNoah: () => {
+        // Warm magic staff swoop + sparkle burst
+        playNoise({ duration: 0.22, filterType: 'bandpass', freqStart: 500, freqEnd: 2200, q: 2.2, vol: 0.22 });
+        playPunch({ fStart: 340, fEnd: 780, duration: 0.16, type: 'triangle', vol: 0.18 });
+      },
+      swingAvee: () => {
+        // Taut rubber-band bowstring TWANG + flying crayon zip!
+        playPunch({ fStart: 240, fEnd: 130, duration: 0.11, type: 'sawtooth', vol: 0.2 });
+        playNoise({ duration: 0.18, delay: 0.04, filterType: 'bandpass', freqStart: 1800, freqEnd: 700, q: 2.5, vol: 0.22 });
+      },
+
+      // Satisfying WHACK Impact Sounds (with extra-boomy weapon-specific Super mode!)
+      impact: (heroId, isHeavy, isCrit, isSuper = false) => {
+        const boost = isSuper ? 1.45 : (isCrit ? 1.32 : (isHeavy ? 1.18 : 1.0));
+        const durMult = isSuper ? 1.75 : 1.0;
+
+        // 1. Deep, punchy sub-bass WHACK body (huge rumbling boom on Super!)
+        playPunch({
+          fStart: isSuper ? 145 : (isHeavy || isCrit ? 175 : 210),
+          fEnd: isSuper ? 26 : 38,
+          duration: isSuper ? 0.44 : (isHeavy || isCrit ? 0.24 : 0.18),
+          type: 'sine',
+          vol: Math.min(0.78, 0.52 * boost)
+        });
+        if (isSuper) {
+          // Secondary low-end shockwave boom
+          playPunch({ fStart: 98, fEnd: 24, duration: 0.52, delay: 0.04, type: 'triangle', vol: 0.55 });
+          playNoise({ duration: 0.36, delay: 0.02, filterType: 'lowpass', freqStart: 520, freqEnd: 90, q: 1.0, vol: 0.5 });
+        }
+
+        // 2. Hero-item signature slap/crack (pitched deeper & boomier for Super!)
+        if (heroId === 'kent') {
+          // Wooden ruler SMACK / MEGA TIMBER THWACK!
+          playPunch({ fStart: isSuper ? 340 : 520, fEnd: isSuper ? 75 : 170, duration: 0.1 * durMult, type: 'triangle', vol: Math.min(0.6, 0.36 * boost) });
+          playNoise({ duration: 0.12 * durMult, filterType: 'bandpass', freqStart: isSuper ? 1100 : 1500, freqEnd: isSuper ? 180 : 420, q: 1.1, vol: Math.min(0.65, 0.45 * boost) });
+        } else if (heroId === 'jayne') {
+          // Snappy scissor-slice CHOP / MEGA BOOMING SHEAR-SLAM!
+          playNoise({ duration: 0.09 * durMult, filterType: 'highpass', freqStart: isSuper ? 1800 : 2600, freqEnd: isSuper ? 700 : 1400, q: 1.4, vol: Math.min(0.62, 0.42 * boost) });
+          playNoise({ duration: 0.11 * durMult, delay: 0.07, filterType: 'bandpass', freqStart: isSuper ? 1400 : 2000, freqEnd: isSuper ? 260 : 600, q: 1.2, vol: Math.min(0.62, 0.42 * boost) });
+          playPunch({ fStart: isSuper ? 240 : 320, fEnd: isSuper ? 55 : 95, duration: 0.14 * durMult, delay: 0.07, type: 'triangle', vol: Math.min(0.55, 0.34 * boost) });
+        } else if (heroId === 'noah') {
+          // Arcane POP / MEGA THUNDERING STAR-BLAST!
+          playNoise({ duration: 0.18 * durMult, filterType: 'bandpass', freqStart: isSuper ? 1400 : 1900, freqEnd: isSuper ? 160 : 320, q: 1.0, vol: Math.min(0.65, 0.44 * boost) });
+          playPunch({ fStart: isSuper ? 440 : 620, fEnd: isSuper ? 120 : 260, duration: 0.18 * durMult, type: 'triangle', vol: isSuper ? 0.42 : 0.24 });
+          playPunch({ fStart: 880, fEnd: 420, duration: 0.22 * durMult, delay: 0.04, type: 'sine', vol: isSuper ? 0.26 : 0.16 });
+        } else {
+          // Wax crayon THUNK / MEGA CANNON-BONK!
+          playPunch({ fStart: isSuper ? 250 : 360, fEnd: isSuper ? 52 : 110, duration: 0.14 * durMult, type: 'triangle', vol: Math.min(0.62, 0.4 * boost) });
+          playNoise({ duration: 0.12 * durMult, filterType: 'lowpass', freqStart: isSuper ? 1050 : 1400, freqEnd: isSuper ? 140 : 300, q: 1.0, vol: Math.min(0.62, 0.42 * boost) });
+        }
+
+        // 3. Boss clutter-rattle + comical hurt oof
+        playNoise({ duration: 0.14 * durMult, delay: 0.04, filterType: 'bandpass', freqStart: 900, freqEnd: 300, q: 2.0, vol: isSuper ? 0.32 : 0.22 });
+        playPunch({ fStart: isSuper ? 145 : 165, fEnd: isSuper ? 62 : 88, duration: 0.2 * durMult, delay: 0.05, type: 'sawtooth', vol: isSuper ? 0.22 : 0.14 });
+
+        // 4. Extra CRIT slam chime!
+        if (isCrit) {
+          playPunch({ fStart: 140, fEnd: 32, duration: 0.3, delay: 0.02, type: 'sine', vol: 0.55 });
+          playPunch({ fStart: 523, fEnd: 523, duration: 0.14, delay: 0.03, type: 'triangle', vol: 0.18 });
+          playPunch({ fStart: 784, fEnd: 784, duration: 0.2, delay: 0.09, type: 'triangle', vol: 0.18 });
+        }
+      },
+
+      stuffie: () => {
+        playPunch({ fStart: 480, fEnd: 740, duration: 0.1, type: 'sine', vol: 0.22 });
+        playPunch({ fStart: 680, fEnd: 960, duration: 0.14, delay: 0.07, type: 'sine', vol: 0.22 });
+      },
+      undo: () => {
+        playPunch({ fStart: 360, fEnd: 220, duration: 0.12, type: 'sine', vol: 0.2 });
+      },
+      superCharge: () => {
+        playPunch({ fStart: 240, fEnd: 880, duration: 0.34, type: 'triangle', vol: 0.24 });
+        playPunch({ fStart: 360, fEnd: 1180, duration: 0.34, delay: 0.06, type: 'sine', vol: 0.2 });
+        playNoise({ duration: 0.3, filterType: 'bandpass', freqStart: 400, freqEnd: 2600, q: 1.5, vol: 0.26 });
+      },
+      phase2Roar: () => {
+        playPunch({ fStart: 130, fEnd: 42, duration: 0.55, type: 'sawtooth', vol: 0.34 });
+        playPunch({ fStart: 95, fEnd: 34, duration: 0.65, delay: 0.08, type: 'sine', vol: 0.5 });
+        playNoise({ duration: 0.45, delay: 0.05, filterType: 'lowpass', freqStart: 900, freqEnd: 180, q: 1.5, vol: 0.36 });
+      },
+      victory: () => {
+        [523, 659, 784, 1046].forEach((f, i) =>
+          playPunch({ fStart: f, fEnd: f, duration: 0.26, delay: i * 0.11, type: 'triangle', vol: 0.22 })
+        );
+      }
+    };
+
+    /* ==================== 2-FRAME SPRITE SWAP + FULL-ARENA MELEE + IMPACT ==================== */
+    function playHeroAttackAnimation(heroId, phase, isHeavy, isCrit, isSuper = false) {
+      const hero = HEROES.find(h => h.id === heroId);
+      const heroFighter = document.getElementById('hero-fighter');
+      const heroArt = document.getElementById('hero-stage-art');
+      const heroImg = document.getElementById('hero-stage-img');
+      const bossArt = document.getElementById('boss-stage-art');
+      const bossImg = document.getElementById('boss-stage-img');
+      const arena = document.getElementById('arena');
+      const vfxLayer = document.getElementById('vfx-layer');
+      const screen = document.getElementById('battle-screen');
+
+      const aRect = arena.getBoundingClientRect();
+      const hRect = heroArt.getBoundingClientRect();
+      const bRect = bossArt.getBoundingClientRect();
+
+      // Calculate exact distance across the rug so melee heroes physically hit the boss!
+      const meleeDx = Math.max(130, (bRect.left - hRect.left) - hRect.width * 0.28);
+      heroArt.style.setProperty('--melee-dx', `${meleeDx}px`);
+
+      // Bring hero to foreground during melee charge
+      heroFighter.classList.add('attacking-front');
+      setTimeout(() => heroFighter.classList.remove('attacking-front'), 700);
+
+      if (isSuper) {
+        heroArt.classList.add('super-glow');
+        setTimeout(() => heroArt.classList.remove('super-glow'), 750);
+      }
+
+      // Play launch / swing sound
+      if (heroId === 'kent') SFX.swingKent();
+      else if (heroId === 'jayne') SFX.swingJayne();
+      else if (heroId === 'noah') SFX.swingNoah();
+      else SFX.swingAvee();
+
+      // Swap hero into Attack Pose
+      if (loadedOptionalSprites.has(hero.attackImg)) {
+        clearTimeout(heroPoseTimer);
+        heroImg.src = hero.attackImg;
+        heroPoseTimer = setTimeout(() => {
+          if (currentHeroId === heroId) heroImg.src = hero.img;
+        }, heroId === 'kent' || heroId === 'jayne' ? 660 : 540);
+      }
+
+      heroArt.classList.remove('anim-kent', 'anim-noah', 'anim-jayne', 'anim-avee');
+      void heroArt.offsetWidth;
+      heroArt.classList.add(`anim-${heroId}`);
+      setTimeout(() => heroArt.classList.remove('anim-kent', 'anim-noah', 'anim-jayne', 'anim-avee'), 720);
+
+      const startX = hRect.left - aRect.left + hRect.width * 0.72;
+      const startY = hRect.top - aRect.top + hRect.height * 0.45;
+      const endX   = bRect.left - aRect.left + bRect.width * 0.48;
+      const endY   = bRect.top - aRect.top + bRect.height * 0.45;
+
+      let impactDelay = 260;
+
+      if (heroId === 'avee') {
+        impactDelay = 240;
+        const proj = document.createElement('div');
+        proj.className = 'vfx-projectile';
+        proj.style.left = `${startX}px`;
+        proj.style.top = `${startY - 16}px`;
+        proj.style.setProperty('--dx', `${endX - startX}px`);
+        proj.style.setProperty('--dy', `${endY - startY}px`);
+        proj.style.animation = 'flyAcross 0.28s linear forwards';
+        proj.innerHTML = `
+          <svg width="96" height="32" viewBox="0 0 96 32">
+            <rect x="6" y="7" width="62" height="18" rx="4" fill="#3b82d6" stroke="#4e3322" stroke-width="3"/>
+            <rect x="16" y="7" width="40" height="18" fill="#6ab0ff" stroke="#4e3322" stroke-width="2.5"/>
+            <line x1="23" y1="7" x2="23" y2="25" stroke="#204a80" stroke-width="3.5"/>
+            <line x1="49" y1="7" x2="49" y2="25" stroke="#204a80" stroke-width="3.5"/>
+            <polygon points="68,8 92,16 68,24" fill="#2a68ba" stroke="#4e3322" stroke-width="3" stroke-linejoin="round"/>
+          </svg>`;
+        vfxLayer.appendChild(proj);
+        setTimeout(() => proj.remove(), 320);
+      } else if (heroId === 'noah') {
+        impactDelay = 260;
+        const bolt = document.createElement('div');
+        bolt.className = 'vfx-projectile';
+        bolt.style.left = `${startX}px`;
+        bolt.style.top = `${startY - 26}px`;
+        bolt.style.setProperty('--dx', `${endX - startX}px`);
+        bolt.style.setProperty('--dy', `${endY - startY}px`);
+        bolt.style.animation = 'flyAcross 0.32s ease-in forwards';
+        bolt.innerHTML = `
+          <svg width="80" height="60" viewBox="0 0 80 60">
+            <ellipse cx="32" cy="30" rx="28" ry="12" fill="#ffe866" opacity="0.55"/>
+            <path d="M52 6 L58 22 L76 26 L58 32 L52 50 L46 32 L28 26 L46 22 Z"
+                  fill="#fff275" stroke="#d98218" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="16" cy="22" r="5" fill="#b88ce8"/>
+            <circle cx="24" cy="40" r="4" fill="#ff9ec4"/>
+          </svg>`;
+        vfxLayer.appendChild(bolt);
+        setTimeout(() => bolt.remove(), 360);
+      } else if (heroId === 'kent') {
+        // Impact lands right when Kent reaches the boss (~300ms)
+        impactDelay = 290;
+        setTimeout(() => {
+          const slash = document.createElement('div');
+          slash.className = 'vfx-projectile';
+          slash.style.left = `${endX}px`;
+          slash.style.top = `${endY}px`;
+          slash.style.animation = 'slashSweep 0.36s ease-out forwards';
+          slash.innerHTML = `
+            <svg width="175" height="175" viewBox="0 0 160 160">
+              <path d="M24 130 Q95 90 132 22 Q110 104 34 146 Z"
+                    fill="#ffe066" stroke="#c97914" stroke-width="4" stroke-linejoin="round"/>
+            </svg>`;
+          vfxLayer.appendChild(slash);
+          setTimeout(() => slash.remove(), 400);
+        }, impactDelay - 30);
+      } else if (heroId === 'jayne') {
+        // Impact lands right when Jayne zips into the boss (~270ms)
+        impactDelay = 270;
+        setTimeout(() => {
+          const snip = document.createElement('div');
+          snip.className = 'vfx-projectile';
+          snip.style.left = `${endX}px`;
+          snip.style.top = `${endY}px`;
+          snip.style.animation = 'impactPop 0.36s ease-out forwards';
+          snip.innerHTML = `
+            <svg width="165" height="165" viewBox="0 0 150 150">
+              <path d="M22 28 L128 122" stroke="#47b8a6" stroke-width="14" stroke-linecap="round"/>
+              <path d="M128 28 L22 122" stroke="#f07848" stroke-width="14" stroke-linecap="round"/>
+              <path d="M22 28 L128 122 M128 28 L22 122" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+            </svg>`;
+          vfxLayer.appendChild(snip);
+          setTimeout(() => snip.remove(), 400);
+        }, impactDelay - 20);
+      }
+
+      // IMPACT MOMENT: Satisfying WHACK sound + Boss Hurt Pose + Screen Shake + Starburst
+      setTimeout(() => {
+        SFX.impact(heroId, isHeavy, isCrit, isSuper);
+
+        const hurtSrc = BOSS_SPRITES[phase].hurt;
+        if (loadedOptionalSprites.has(hurtSrc)) {
+          clearTimeout(bossPoseTimer);
+          bossImg.src = hurtSrc;
+          bossPoseTimer = setTimeout(() => {
+            if (currentHeroId) {
+              const pNow = getProfile();
+              if (pNow.bossHp <= 0 && loadedOptionalSprites.has(BOSS_SPRITES[pNow.phase].ko)) {
+                bossImg.src = BOSS_SPRITES[pNow.phase].ko;
+                bossArt.classList.add('boss-ko');
+              } else {
+                bossImg.src = BOSS_SPRITES[pNow.phase].idle;
+                bossArt.classList.remove('boss-ko');
+              }
+            }
+          }, 520);
+        }
+
+        bossArt.classList.remove('anim-hit');
+        void bossArt.offsetWidth;
+        bossArt.classList.add('anim-hit');
+        setTimeout(() => bossArt.classList.remove('anim-hit'), 560);
+
+        const burstSize = isSuper ? 260 : (isCrit ? 210 : (isHeavy ? 170 : 140));
+        const burst = document.createElement('div');
+        burst.className = 'vfx-projectile';
+        burst.style.left = `${endX}px`;
+        burst.style.top = `${endY}px`;
+        burst.style.animation = 'impactPop 0.46s ease-out forwards';
+        burst.innerHTML = `
+          <svg width="${burstSize}" height="${burstSize}" viewBox="0 0 120 120">
+            <polygon points="60,4 72,40 112,32 82,60 110,94 70,82 60,116 48,82 10,92 38,60 10,30 48,40"
+                     fill="${isSuper ? '#ff9f1c' : (isCrit ? '#ff6b81' : '#ffe066')}" stroke="#4e3322" stroke-width="4" opacity="0.95"/>
+          </svg>`;
+        vfxLayer.appendChild(burst);
+        setTimeout(() => burst.remove(), 480);
+
+        if (isSuper) {
+          [0, 120].forEach(d => {
+            setTimeout(() => {
+              const ring = document.createElement('div');
+              ring.className = 'super-ring';
+              ring.style.left = `${endX}px`;
+              ring.style.top = `${endY}px`;
+              vfxLayer.appendChild(ring);
+              setTimeout(() => ring.remove(), 620);
+            }, d);
+          });
+        }
+
+        // Screen shake on EVERY hit! Bigger shake on Large Toys, Super Upgrades, & Crits
+        screen.classList.remove('screen-shake-med', 'screen-shake-big');
+        void screen.offsetWidth;
+        screen.classList.add(isHeavy || isCrit || isSuper ? 'screen-shake-big' : 'screen-shake-med');
+        setTimeout(() => screen.classList.remove('screen-shake-med', 'screen-shake-big'), 480);
+      }, impactDelay);
+
+      return impactDelay;
+    }
+
+    /* ==================== CONFETTI ENGINE ==================== */
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiRaf = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ['#ff6b6b', '#ffe066', '#6ec288', '#5da0f0', '#b88ce8', '#ff9ec4'];
+      confettiPieces = Array.from({ length: 140 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 240,
+        w: 8 + Math.random() * 8,
+        h: 6 + Math.random() * 8,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * 360,
+        vrot: (Math.random() - 0.5) * 10,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      if (confettiRaf) cancelAnimationFrame(confettiRaf);
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      let alive = false;
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if (p.y < confettiCanvas.height + 30) alive = true;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate((p.rot * Math.PI) / 180);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      }
+      if (alive) confettiRaf = requestAnimationFrame(animateConfetti);
+      else cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function spawnPopup(targetEl, text, extraClass = '') {
+      const pop = document.createElement('div');
+      pop.className = `damage-popup ${extraClass}`;
+      pop.textContent = text;
+      targetEl.appendChild(pop);
+      setTimeout(() => pop.remove(), 1100);
+    }
+
+    /* ==================== RENDER PROFILE SELECT ==================== */
+    function renderSelectScreen() {
+      const grid = document.getElementById('hero-grid');
+      grid.innerHTML = '';
+
+      HEROES.forEach(hero => {
+        const p = state.profiles[hero.id];
+        const maxHp = p.phase === 1 ? 500 : 250;
+        const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
+
+        let statusText = `Phase ${p.phase} • ${p.bossHp}/${maxHp} HP`;
+        if (p.wonPhase2) statusText = '🏆 Both Phases Beaten!';
+        else if (p.wonPhase1 && p.phase === 1) statusText = '🥤 Phase 1 Won! Ready for Phase 2';
+
+        const card = document.createElement('div');
+        card.className = 'hero-card';
+        card.dataset.hero = hero.id;
+        card.innerHTML = `
+          <div class="card-ribbon">
+            <div class="hero-name">${hero.name}</div>
+            <div class="hero-class">${hero.role}</div>
+          </div>
+          <div class="hero-art-box">
+            <img src="${hero.img}" alt="${hero.name}" />
+          </div>
+          <div class="card-progress">
+            <div>${statusText}</div>
+            <div class="mini-bar-track">
+              <div class="mini-bar-fill ${p.phase === 2 ? 'phase2' : ''}" style="width:${pct}%"></div>
+            </div>
+            <div class="reward-pills">
+              ${p.wonPhase1 ? '<span class="pill">🥤 Swig Soda</span>' : ''}
+              ${p.wonPhase2 ? '<span class="pill treat">🍪 Swig Treat</span>' : ''}
+              ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;">📦 ${totalItems(p)} items</span>` : ''}
+            </div>
+          </div>
+          <button class="btn-stitch select-btn">PLAY!</button>
+        `;
+        card.addEventListener('click', () => openHeroBattle(hero.id));
+        grid.appendChild(card);
+      });
+    }
+
+    /* ==================== BATTLE RENDERING ==================== */
+    function clearBattleAnimations() {
+      clearTimeout(heroPoseTimer);
+      clearTimeout(bossPoseTimer);
+      const screen = document.getElementById('battle-screen');
+      const heroArt = document.getElementById('hero-stage-art');
+      const bossArt = document.getElementById('boss-stage-art');
+      screen.classList.remove('screen-shake-med', 'screen-shake-big');
+      heroArt.classList.remove('anim-kent', 'anim-noah', 'anim-jayne', 'anim-avee', 'super-glow');
+      bossArt.classList.remove('anim-hit', 'phase2-entrance');
+      document.getElementById('hero-fighter').classList.remove('attacking-front');
+      document.getElementById('vfx-layer').innerHTML = '';
+    }
+
+    function openHeroBattle(heroId) {
+      currentHeroId = heroId;
+      clearBattleAnimations();
+
+      // Disable width/height transitions during initial load so switching heroes doesn't animate the HP bar or boss size
+      const hpFill = document.getElementById('boss-hp-fill');
+      const bossArt = document.getElementById('boss-stage-art');
+      hpFill.style.transition = 'none';
+      bossArt.style.transition = 'none';
+
+      document.getElementById('select-screen').style.display = 'none';
+      document.getElementById('battle-screen').style.display = 'flex';
+      renderBattleScreen();
+
+      void hpFill.offsetWidth;
+      hpFill.style.transition = '';
+      bossArt.style.transition = '';
+
+      const p = getProfile();
+      if (p.bossHp <= 0) openVictoryModal(p.phase);
+    }
+
+    function backToSelect() {
+      currentHeroId = null;
+      clearBattleAnimations();
+      closeAllModals();
+      document.getElementById('battle-screen').style.display = 'none';
+      document.getElementById('select-screen').style.display = 'flex';
+      renderSelectScreen();
+    }
+
+    function renderBattleScreen() {
+      const hero = HEROES.find(h => h.id === currentHeroId);
+      const p = getProfile();
+      const maxHp = p.phase === 1 ? 500 : 250;
+      const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
+
+      const banner = document.getElementById('battle-banner');
+      banner.textContent = p.phase === 1 ? 'CLEAN-UP BATTLE!' : 'PHASE 2 BATTLE!';
+      banner.classList.toggle('phase2', p.phase === 2);
+
+      const phaseChip = document.getElementById('phase-chip');
+      phaseChip.textContent = `PHASE ${p.phase}`;
+      phaseChip.classList.toggle('p2', p.phase === 2);
+
+      document.getElementById('boss-status-hint').textContent =
+        p.phase === 1 ? 'Prize: Swig Soda!' : 'Bonus Prize: Swig Treat!';
+
+      const hpFill = document.getElementById('boss-hp-fill');
+      hpFill.style.width = `${pct}%`;
+      hpFill.classList.toggle('phase2', p.phase === 2);
+      document.getElementById('boss-hp-text').textContent = `${p.bossHp} / ${maxHp} HP`;
+
+      const items = totalItems(p);
+      document.getElementById('items-count').textContent = items;
+      const critPipsEl = document.getElementById('crit-pips');
+      if (items >= 10) {
+        critPipsEl.style.display = 'inline-flex';
+        const mod = p.critCounter % 3;
+        critPipsEl.querySelectorAll('.crit-pip').forEach((pip, idx) => {
+          pip.className = 'crit-pip';
+          if (mod === 2) pip.classList.add('ready');
+          else if (idx < mod) pip.classList.add('filled');
+        });
+      } else {
+        critPipsEl.style.display = 'none';
+      }
+
+      document.getElementById('stuffies-count').textContent = p.stuffies;
+      document.getElementById('btn-undo').disabled = !p.history || p.history.length === 0;
+
+      document.getElementById('hero-stage-img').src = hero.img;
+      document.getElementById('hero-stage-tag').textContent = `${hero.name} • ${hero.role}`;
+      const isKo = p.bossHp <= 0;
+      const bossArtEl = document.getElementById('boss-stage-art');
+      document.getElementById('boss-stage-img').src =
+        isKo ? BOSS_SPRITES[p.phase].ko : BOSS_SPRITES[p.phase].idle;
+      bossArtEl.classList.toggle('phase2', p.phase === 2);
+      bossArtEl.classList.toggle('boss-ko', isKo);
+      document.getElementById('battle-screen').classList.toggle('phase2-mood', p.phase === 2);
+      const bossTag = document.getElementById('boss-stage-tag');
+      bossTag.textContent = isKo
+        ? '💫 Lord of Clutter (KO!)'
+        : (p.phase === 1 ? 'Lord of Clutter' : '👑 MEGA LORD OF CLUTTER');
+      bossTag.classList.toggle('phase2-tag', p.phase === 2);
+
+      const mediumDmg = 50 + (p.stuffies >= 3 ? 5 : 0);
+      document.getElementById('val-medium').textContent =
+        p.stuffies >= 3 ? `-${mediumDmg} HP ✨` : `-50 HP`;
+
+      const defeated = p.bossHp <= 0;
+      ['act-small', 'act-medium', 'act-large', 'act-trash'].forEach(id => {
+        document.getElementById(id).disabled = defeated;
+      });
+
+      const unlockedCount =
+        (p.stuffies >= 3 ? 1 : 0) +
+        (p.trashCount >= 5 ? 1 : 0) +
+        (p.largeCount >= 2 ? 1 : 0) +
+        (items >= 10 ? 1 : 0);
+      document.getElementById('val-upgrades').textContent = `${unlockedCount} / 4`;
+
+      document.getElementById('upgrade-dot').style.display = 'none';
+    }
+
+    /* ==================== GAME ACTIONS ==================== */
+    function showSuperBanner(title, subtitle) {
+      const arena = document.getElementById('arena');
+      const banner = document.createElement('div');
+      banner.className = 'super-banner';
+      banner.innerHTML = `${title}<small>${subtitle}</small>`;
+      arena.appendChild(banner);
+      setTimeout(() => banner.remove(), 1450);
+    }
+
+    function triggerSuperUpgrade(name, bonusDmg) {
+      const p = getProfile();
+      if (!p || p.bossHp <= 0) return;
+      SFX.superCharge();
+      showSuperBanner(`⚡ ${name} ACTIVATED!`, `Super-Powered Attack: -${bonusDmg} Bonus HP!`);
+      setTimeout(() => {
+        applyDamage(bonusDmg, true);
+      }, 360);
+    }
+
+    function applyDamage(baseDamage, isSuperUpgrade = false) {
+      const p = getProfile();
+      if (p.bossHp <= 0) return;
+
+      let totalDmg = baseDamage;
+      let isCrit = false;
+
+      if (!isSuperUpgrade && totalItems(p) >= 10) {
+        p.critCounter += 1;
+        if (p.critCounter % 3 === 0) {
+          totalDmg += 15;
+          isCrit = true;
+        }
+      }
+
+      const isHeavy = totalDmg >= 75 || isSuperUpgrade;
+      p.bossHp = Math.max(0, p.bossHp - totalDmg);
+
+      const delay = playHeroAttackAnimation(currentHeroId, p.phase, isHeavy, isCrit, isSuperUpgrade);
+
+      setTimeout(() => {
+        if (isSuperUpgrade) {
+          spawnPopup(document.getElementById('boss-fighter'), `SUPER! -${totalDmg}`, 'super');
+        } else if (isCrit) {
+          spawnPopup(document.getElementById('boss-fighter'), `CRIT! -${totalDmg}`, 'crit');
+        } else {
+          spawnPopup(document.getElementById('boss-fighter'), `-${totalDmg}`);
+        }
+      }, delay);
+
+      if (p.bossHp === 0) {
+        if (p.phase === 1) p.wonPhase1 = true;
+        if (p.phase === 2) p.wonPhase2 = true;
+        saveState();
+        renderBattleScreen();
+        setTimeout(() => openVictoryModal(p.phase), delay + 1150);
+      } else {
+        saveState();
+        renderBattleScreen();
+      }
+    }
+
+    function handleTask(type) {
+      const p = getProfile();
+      if (p.bossHp <= 0) return;
+
+      const prevItems = totalItems(p);
+      pushUndoSnapshot(p);
+
+      let dmg = 25;
+      if (type === 'small')  { p.smallCount++;  dmg = 25; }
+      if (type === 'medium') { p.mediumCount++; dmg = 50 + (p.stuffies >= 3 ? 5 : 0); }
+      if (type === 'large')  { p.largeCount++;  dmg = 75; }
+      if (type === 'trash')  { p.trashCount++;  dmg = 25; }
+
+      if (prevItems < 10 && totalItems(p) >= 10) {
+        showToast('⭐ Critical Tidy unlocked! Every 3rd hit CRITS!');
+      }
+
+      // Check if a one-time super upgrade should auto-fire right after this hit
+      let autoSuper = null;
+      if (p.trashCount >= 5 && !p.trashBashUsed) {
+        autoSuper = { key: 'trashBashUsed', name: 'TRASH BASH', dmg: 25 };
+      } else if (p.largeCount >= 2 && !p.heavyLifterUsed) {
+        autoSuper = { key: 'heavyLifterUsed', name: 'HEAVY LIFTER', dmg: 30 };
+      }
+
+      applyDamage(dmg, false);
+
+      // Auto-fire the super-powered attack if the boss is still standing!
+      if (autoSuper && p.bossHp > 0) {
+        p[autoSuper.key] = true;
+        saveState();
+        renderBattleScreen();
+        setTimeout(() => triggerSuperUpgrade(autoSuper.name, autoSuper.dmg), 680);
+      }
+    }
+
+    function handleStuffie() {
+      const p = getProfile();
+      const prev = p.stuffies;
+      pushUndoSnapshot(p);
+      p.stuffies += 1;
+      SFX.stuffie();
+      spawnPopup(document.getElementById('hero-fighter'), '+1 Stuffie!', 'stuffie');
+
+      if (prev < 3 && p.stuffies >= 3) {
+        showToast('⭐ Stuffie Wrangler unlocked! Medium Toys now deal +5!');
+      }
+      saveState();
+      renderBattleScreen();
+    }
+
+    function handleUndo() {
+      const p = getProfile();
+      if (!p.history || p.history.length === 0) return;
+      const prev = p.history.pop();
+      const remainingHistory = p.history;
+      state.profiles[currentHeroId] = { ...prev, history: remainingHistory };
+      SFX.undo();
+      saveState();
+      closeAllModals();
+      renderBattleScreen();
+      showToast('↩ Undid last action');
+    }
+
+    /* ==================== UPGRADES MODAL ==================== */
+    function openUpgradesModal() {
+      renderUpgradesList();
+      document.getElementById('upgrades-modal').classList.add('open');
+    }
+
+    function renderUpgradesList() {
+      const p = getProfile();
+      const items = totalItems(p);
+      const list = document.getElementById('upgrade-list');
+      const defeated = p.bossHp <= 0;
+
+      const upgrades = [
+        {
+          name: '🧸 Stuffie Wrangler',
+          desc: 'Passive: +5 damage to Medium Toys indefinitely.',
+          unlocked: p.stuffies >= 3,
+          progress: `${Math.min(p.stuffies, 3)} / 3 Stuffies`,
+          type: 'passive'
+        },
+        {
+          name: '🗑️ Trash Bash',
+          desc: 'Auto-Triggers at 5 Trash Bags: Unleashes a super-powered +25 bonus attack!',
+          unlocked: p.trashCount >= 5,
+          used: p.trashBashUsed,
+          progress: `${Math.min(p.trashCount, 5)} / 5 Trash Bags`,
+          type: 'auto'
+        },
+        {
+          name: '💪 Heavy Lifter',
+          desc: 'Auto-Triggers at 2 Large Toys: Unleashes a super-powered +30 bonus attack!',
+          unlocked: p.largeCount >= 2,
+          used: p.heavyLifterUsed,
+          progress: `${Math.min(p.largeCount, 2)} / 2 Large Toys`,
+          type: 'auto'
+        },
+        {
+          name: '⚡ Critical Tidy',
+          desc: 'Passive: Every 3rd attack triggers a CRIT (+15 extra damage)!',
+          unlocked: items >= 10,
+          progress: `${Math.min(items, 10)} / 10 Items Donated`,
+          type: 'passive'
+        }
+      ];
+
+      list.innerHTML = '';
+      upgrades.forEach(u => {
+        const row = document.createElement('div');
+        row.className = `upgrade-item ${u.used ? 'used' : (u.unlocked ? 'unlocked' : '')}`;
+
+        let rightHtml = '';
+        if (u.type === 'passive') {
+          rightHtml = u.unlocked
+            ? `<span class="upg-status-tag active">ACTIVE ✓</span>`
+            : `<span class="upg-status-tag locked">LOCKED</span>`;
+        } else {
+          if (u.used) rightHtml = `<span class="upg-status-tag used">TRIGGERED ✓</span>`;
+          else if (u.unlocked) rightHtml = `<span class="upg-status-tag active">READY NEXT HIT!</span>`;
+          else rightHtml = `<span class="upg-status-tag locked">LOCKED</span>`;
+        }
+
+        row.innerHTML = `
+          <div class="upg-info">
+            <h3>${u.name}</h3>
+            <p>${u.desc}</p>
+            <div class="upg-progress">Progress: ${u.progress}</div>
+          </div>
+          <div>${rightHtml}</div>
+        `;
+
+        if (u.type === 'active' && u.unlocked && !u.used) {
+          row.querySelector('.upg-fire-btn').addEventListener('click', u.onUse);
+        }
+        list.appendChild(row);
+      });
+    }
+
+    /* ==================== VICTORY MODAL ==================== */
+    function openVictoryModal(phase) {
+      const hero = HEROES.find(h => h.id === currentHeroId);
+      const p = getProfile();
+      SFX.victory();
+      launchConfetti();
+
+      const headline = document.getElementById('victory-headline');
+      const artRow = document.getElementById('victory-art-row');
+      const subtext = document.getElementById('victory-subtext');
+      const actions = document.getElementById('victory-actions');
+
+      if (phase === 1) {
+        headline.className = 'victory-banner-text';
+        headline.textContent = 'You won! You get a Swig soda!';
+        artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `Awesome decluttering, ${hero.name}! Ready to face the Crowned Lord of Clutter in Phase 2 (+250 HP) to earn a Swig treat too?`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
+            👑 Battle Phase 2 (+250 HP for a Treat!)
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
+            🏠 Back to Heroes
+          </button>
+        `;
+        document.getElementById('btn-start-p2').addEventListener('click', () => {
+          pushUndoSnapshot(p);
+          p.phase = 2;
+          p.bossHp = 250;
+          saveState();
+          closeAllModals();
+          renderBattleScreen();
+          SFX.phase2Roar();
+          const bossArt = document.getElementById('boss-stage-art');
+          const screen = document.getElementById('battle-screen');
+          bossArt.classList.remove('phase2-entrance');
+          void bossArt.offsetWidth;
+          bossArt.classList.add('phase2-entrance');
+          setTimeout(() => bossArt.classList.remove('phase2-entrance'), 900);
+          screen.classList.remove('screen-shake-med', 'screen-shake-big');
+          void screen.offsetWidth;
+          screen.classList.add('screen-shake-big');
+          showToast('👑 MEGA LORD OF CLUTTER APPEARED! Beat 250 HP for a Swig Treat!');
+        });
+      } else {
+        headline.className = 'victory-banner-text ultimate';
+        headline.textContent = 'ULTIMATE VICTORY! Swig Soda + Treat!';
+        artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
+          <img src="assets/swig-treat.png" alt="Swig Treat" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `${hero.name} defeated BOTH phases of the Lord of Clutter and earned a Swig soda AND a Swig treat!`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 26px; font-size:1.05rem;">
+            🏠 Back to Heroes
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
+            Stay Here
+          </button>
+        `;
+        document.getElementById('btn-vic-close').addEventListener('click', closeAllModals);
+      }
+
+      document.getElementById('btn-vic-home').addEventListener('click', backToSelect);
+      document.getElementById('victory-modal').classList.add('open');
+    }
+
+    /* ==================== DOUBLE-CONFIRM RESET ==================== */
+    function openResetModal() {
+      const hero = HEROES.find(h => h.id === currentHeroId);
+      resetStep = 1;
+      document.getElementById('reset-title').textContent = `Reset ${hero.name}'s Battle? (1 of 2)`;
+      document.getElementById('reset-desc').textContent =
+        `Are you sure you want to reset ${hero.name}'s progress back to Phase 1 (500 HP)?`;
+      document.getElementById('reset-confirm').textContent = 'Yes, Continue';
+      document.getElementById('reset-modal').classList.add('open');
+    }
+
+    document.getElementById('reset-confirm').addEventListener('click', () => {
+      const hero = HEROES.find(h => h.id === currentHeroId);
+      if (resetStep === 1) {
+        resetStep = 2;
+        document.getElementById('reset-title').textContent = `Final Check! (2 of 2)`;
+        document.getElementById('reset-desc').textContent =
+          `This will completely erase ${hero.name}'s boss progress, stuffie count, and upgrades. This cannot be undone!`;
+        document.getElementById('reset-confirm').textContent = `Reset ${hero.name} Now`;
+      } else {
+        state.profiles[currentHeroId] = defaultProfile();
+        saveState();
+        closeAllModals();
+        renderBattleScreen();
+        showToast(`↺ ${hero.name}'s battle was reset`);
+      }
+    });
+
+    document.getElementById('reset-cancel').addEventListener('click', closeAllModals);
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    /* ==================== WIRE UP EVENTS ==================== */
+    document.getElementById('btn-back').addEventListener('click', backToSelect);
+    document.getElementById('btn-undo').addEventListener('click', handleUndo);
+    document.getElementById('btn-reset').addEventListener('click', openResetModal);
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('act-small').addEventListener('click', () => handleTask('small'));
+    document.getElementById('act-medium').addEventListener('click', () => handleTask('medium'));
+    document.getElementById('act-large').addEventListener('click', () => handleTask('large'));
+    document.getElementById('act-trash').addEventListener('click', () => handleTask('trash'));
+    document.getElementById('act-stuffie').addEventListener('click', handleStuffie);
+    document.getElementById('act-upgrades').addEventListener('click', openUpgradesModal);
+    document.getElementById('close-upgrades').addEventListener('click', closeAllModals);
+
+    ['upgrades-modal', 'reset-modal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeAllModals();
+      });
+    });
+
+    renderSelectScreen();
+  </script>
+</body>
+</html>
