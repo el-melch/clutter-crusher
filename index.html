@@ -260,6 +260,7 @@
       background: #ffe799;
     }
     .pill.treat { background: #ffd1e3; }
+    .pill.boss2-trophy { background: #e8d4ff; }
 
     .select-btn {
       background: linear-gradient(180deg, #ffd15c, #f0a726);
@@ -504,6 +505,21 @@
       color: var(--dark-wood);
       text-shadow: 0 1px 0 rgba(255,255,255,0.85);
     }
+    .next-stage-wrap {
+      display: none;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .next-stage-wrap.show {
+      display: flex;
+    }
+    .next-stage-btn {
+      background: linear-gradient(180deg, #ffd15c, #f0a726);
+      color: var(--dark-wood);
+      padding: 9px 20px;
+      font-size: 0.98rem;
+      box-shadow: 0 4px 0 var(--dark-wood), 0 0 14px rgba(245, 185, 59, 0.5);
+    }
 
     /* Arena */
     .arena {
@@ -544,6 +560,8 @@
     }
 
     .boss-stage-art {
+      --boss-scale: 1;
+      --boss-offset-y: 0%;
       width: clamp(210px, 32vw, 335px);
       height: clamp(210px, 32vw, 335px);
       display: flex;
@@ -556,15 +574,16 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      transform: translateY(var(--boss-offset-y, 0%)) scale(var(--boss-scale, 1));
+      transform-origin: bottom center;
       filter: drop-shadow(0 14px 10px rgba(40, 24, 12, 0.38));
     }
     /* Phase 2: Larger, towering, and more imposing WITHOUT changing layout/edges! */
     .boss-stage-art.phase2 {
+      --boss-scale: 1.32;
       animation: bossFloatImposing 2.8s ease-in-out infinite;
     }
     .boss-stage-art.phase2 img {
-      transform: scale(1.32);
-      transform-origin: bottom center;
       filter:
         drop-shadow(0 0 18px rgba(175, 76, 255, 0.55))
         drop-shadow(0 0 8px rgba(255, 208, 70, 0.55))
@@ -983,6 +1002,10 @@
       object-fit: contain;
       filter: drop-shadow(0 6px 6px rgba(0,0,0,0.22));
     }
+    .victory-art-row img.victory-boss-ko {
+      width: 165px;
+      height: 165px;
+    }
     .victory-banner-text {
       background: linear-gradient(180deg, #ffe27a, #f7b83c);
       border: 3px solid var(--dark-wood);
@@ -1211,7 +1234,7 @@
         <div class="stitched-panel boss-hp-card">
           <div class="boss-hp-top">
             <div class="boss-name-label">
-              <span>LORD OF CLUTTER</span>
+              <span id="boss-name-text">LORD OF CLUTTER</span>
               <span class="phase-chip" id="phase-chip">PHASE 1</span>
             </div>
             <span id="boss-status-hint" style="font-size:0.85rem; color:#8b5e3c;">Prize: Swig Soda!</span>
@@ -1221,6 +1244,7 @@
             <div class="hp-text-overlay" id="boss-hp-text">500 / 500 HP</div>
           </div>
         </div>
+        <div class="next-stage-wrap" id="next-stage-wrap"></div>
       </div>
 
       <main class="arena" id="arena">
@@ -1324,31 +1348,143 @@
       { id: 'avee',  name: 'Avee',  role: 'Dog Ranger',     img: 'assets/avee.png',  attackImg: 'assets/avee-attack.png'  }
     ];
 
-    const BOSS_SPRITES = {
-      1: { idle: 'assets/boss-phase1.png', hurt: 'assets/boss-phase1-hurt.png', ko: 'assets/boss-phase1-ko.png' },
-      2: { idle: 'assets/boss-phase2.png', hurt: 'assets/boss-phase2-hurt.png', ko: 'assets/boss-phase2-ko.png' }
+    const PHASE1_MAX_HP = 500;
+    const PHASE2_MAX_HP = 1000;
+    const LEGACY_PHASE2_MAX_HP = 250;
+
+    const BOSSES = {
+      1: {
+        id: 1,
+        name: 'Lord of Clutter',
+        upperName: 'LORD OF CLUTTER',
+        phases: {
+          1: {
+            maxHp: PHASE1_MAX_HP,
+            tagName: 'Lord of Clutter',
+            koTagName: 'Lord of Clutter (KO!)',
+            bannerText: 'CLEAN-UP BATTLE!',
+            statusHint: 'Prize: Swig Soda!',
+            idle: 'assets/boss-phase1.png',
+            hurt: 'assets/boss-phase1-hurt.png',
+            ko: 'assets/boss-phase1-ko.png',
+            poseStyle: {
+              idle: { scale: 1, offsetY: '0%' },
+              hurt: { scale: 1, offsetY: '0%' },
+              ko:   { scale: 1, offsetY: '0%' }
+            }
+          },
+          2: {
+            maxHp: PHASE2_MAX_HP,
+            tagName: 'MEGA LORD OF CLUTTER',
+            koTagName: 'Lord of Clutter (KO!)',
+            bannerText: 'PHASE 2 BATTLE!',
+            statusHint: 'Bonus Prize: Swig Treat!',
+            crownedName: 'Crowned Lord of Clutter',
+            toastText: `MEGA LORD OF CLUTTER APPEARED! Beat ${PHASE2_MAX_HP} HP for a Swig Treat!`,
+            idle: 'assets/boss-phase2.png',
+            hurt: 'assets/boss-phase2-hurt.png',
+            ko: 'assets/boss-phase2-ko.png',
+            poseStyle: {
+              idle: { scale: 1.32, offsetY: '0%' },
+              hurt: { scale: 1.32, offsetY: '0%' },
+              ko:   { scale: 1.32, offsetY: '0%' }
+            }
+          }
+        }
+      },
+      2: {
+        id: 2,
+        name: 'Baron Boxfort',
+        upperName: 'BARON BOXFORT',
+        phases: {
+          1: {
+            maxHp: PHASE1_MAX_HP,
+            tagName: 'Baron Boxfort',
+            koTagName: 'Baron Boxfort (KO!)',
+            bannerText: 'BOSS 2: BARON BOXFORT!',
+            statusHint: 'Boss 2 • Phase 1!',
+            idle: 'assets/boss2-phase1.png',
+            hurt: 'assets/boss2-phase1-hurt.png',
+            ko: 'assets/boss2-phase1-ko.png',
+            poseStyle: {
+              idle: { scale: 1.14, offsetY: '3.2%' },
+              hurt: { scale: 1.18, offsetY: '3.6%' },
+              ko:   { scale: 1.24, offsetY: '7.5%' }
+            }
+          },
+          2: {
+            maxHp: PHASE2_MAX_HP,
+            tagName: 'MEGA BARON BOXFORT',
+            koTagName: 'Baron Boxfort (KO!)',
+            bannerText: 'BOSS 2 • PHASE 2!',
+            statusHint: 'Boss 2 • Final Phase!',
+            crownedName: 'Crowned Baron Boxfort',
+            toastText: `MEGA BARON BOXFORT APPEARED! Beat ${PHASE2_MAX_HP} HP for Ultimate Victory!`,
+            idle: 'assets/boss2-phase2.png',
+            hurt: 'assets/boss2-phase2-hurt.png',
+            ko: 'assets/boss2-phase2-ko.png',
+            poseStyle: {
+              idle: { scale: 1.46, offsetY: '3.2%' },
+              hurt: { scale: 1.38, offsetY: '-9.5%' },
+              ko:   { scale: 1.24, offsetY: '-6%' }
+            }
+          }
+        }
+      }
     };
+
+    function getBossConfig(bossId) {
+      return BOSSES[bossId] || BOSSES[1];
+    }
+
+    function getBossPhaseConfig(bossId, phase) {
+      const bossCfg = getBossConfig(bossId);
+      return bossCfg.phases[phase] || bossCfg.phases[1];
+    }
+
+    function getBossMaxHp(phase, bossId = 1) {
+      return getBossPhaseConfig(bossId, phase).maxHp;
+    }
+
+    function applyBossPoseVisuals(bossArtEl, bossId, phase, pose = 'idle') {
+      const phaseCfg = getBossPhaseConfig(bossId, phase);
+      const style = (phaseCfg.poseStyle && phaseCfg.poseStyle[pose]) || {
+        scale: phase === 2 ? 1.32 : 1,
+        offsetY: '0%'
+      };
+      bossArtEl.style.setProperty('--boss-scale', String(style.scale));
+      bossArtEl.style.setProperty('--boss-offset-y', style.offsetY);
+    }
 
     const loadedOptionalSprites = new Set();
     [
       ...HEROES.map(h => h.attackImg),
-      BOSS_SPRITES[1].hurt,
-      BOSS_SPRITES[2].hurt,
-      BOSS_SPRITES[1].ko,
-      BOSS_SPRITES[2].ko
+      ...Object.values(BOSSES).flatMap(b => [
+        b.phases[1].hurt,
+        b.phases[2].hurt,
+        b.phases[1].ko,
+        b.phases[2].ko
+      ])
     ].forEach(src => {
       const im = new Image();
       im.onload = () => loadedOptionalSprites.add(src);
       im.src = src;
     });
+    // Preload Boss 2 idle frames so transitioning from Boss 1 -> Boss 2 is instant
+    [BOSSES[2].phases[1].idle, BOSSES[2].phases[2].idle].forEach(src => {
+      const im = new Image();
+      im.src = src;
+    });
 
     /* ==================== STATE & AUTO-SAVE ==================== */
     const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
+    const CURRENT_SCHEMA_VERSION = 3;
 
     function defaultProfile() {
       return {
+        boss: 1,
         phase: 1,
-        bossHp: 500,
+        bossHp: PHASE1_MAX_HP,
         smallCount: 0,
         mediumCount: 0,
         largeCount: 0,
@@ -1359,8 +1495,96 @@
         heavyLifterUsed: false,
         wonPhase1: false,
         wonPhase2: false,
+        wonBoss2Phase1: false,
+        wonBoss2Phase2: false,
         history: []
       };
+    }
+
+    function normalizeProfile(raw) {
+      const base = defaultProfile();
+      if (!raw || typeof raw !== 'object') return base;
+      const merged = { ...base, ...raw };
+      if (!BOSSES[merged.boss]) merged.boss = 1;
+      merged.history = Array.isArray(raw.history)
+        ? raw.history
+            .filter(snap => snap && typeof snap === 'object')
+            .map(snap => {
+              const s = { ...base, ...snap, history: undefined };
+              if (!BOSSES[s.boss]) s.boss = 1;
+              return s;
+            })
+        : [];
+      return merged;
+    }
+
+    function migrateState(rawState) {
+      const migrated = (rawState && typeof rawState === 'object') ? { ...rawState } : {};
+      const profiles = (migrated.profiles && typeof migrated.profiles === 'object')
+        ? { ...migrated.profiles }
+        : {};
+
+      // Merge defaults into every hero profile while preserving all existing fields and extra keys
+      HEROES.forEach(h => {
+        profiles[h.id] = normalizeProfile(profiles[h.id]);
+      });
+      Object.keys(profiles).forEach(id => {
+        if (!HEROES.some(h => h.id === id)) {
+          profiles[id] = normalizeProfile(profiles[id]);
+        }
+      });
+
+      const fromVersion = typeof migrated.schemaVersion === 'number' ? migrated.schemaVersion : 1;
+      const didMigrate = fromVersion < CURRENT_SCHEMA_VERSION;
+
+      if (fromVersion < 2) {
+        // v1 -> v2: Phase 2 boss HP increased from 250 to 1000.
+        // Preserve damage already dealt for mid-Phase 2 players and their Phase 2 undo snapshots,
+        // leaving Phase 1 players, Phase 1 winners, and completed Phase 2 winners untouched.
+        const phase2Delta = PHASE2_MAX_HP - LEGACY_PHASE2_MAX_HP;
+        const migratePhase2Hp = (entry) => {
+          if (
+            entry &&
+            entry.boss === 1 &&
+            entry.phase === 2 &&
+            !entry.wonPhase2 &&
+            typeof entry.bossHp === 'number' &&
+            entry.bossHp > 0 &&
+            entry.bossHp <= LEGACY_PHASE2_MAX_HP
+          ) {
+            entry.bossHp = Math.min(PHASE2_MAX_HP, entry.bossHp + phase2Delta);
+          }
+        };
+
+        Object.values(profiles).forEach(p => {
+          migratePhase2Hp(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(migratePhase2Hp);
+          }
+        });
+      }
+
+      if (fromVersion < 3) {
+        // v2 -> v3: Multi-boss support (Boss 2: Baron Boxfort).
+        // Keep all existing players on Boss 1 with exact HP, phase, counts, upgrades, and rewards.
+        const ensureBossFields = (entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          if (!BOSSES[entry.boss]) entry.boss = 1;
+          entry.wonBoss2Phase1 = Boolean(entry.wonBoss2Phase1);
+          entry.wonBoss2Phase2 = Boolean(entry.wonBoss2Phase2);
+        };
+
+        Object.values(profiles).forEach(p => {
+          ensureBossFields(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(ensureBossFields);
+          }
+        });
+      }
+
+      migrated.profiles = profiles;
+      migrated.schemaVersion = Math.max(fromVersion, CURRENT_SCHEMA_VERSION);
+      return { state: migrated, didMigrate };
     }
 
     let state = loadState();
@@ -1372,17 +1596,21 @@
 
     function loadState() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (saved && saved.profiles) {
-          HEROES.forEach(h => {
-            if (!saved.profiles[h.id]) saved.profiles[h.id] = defaultProfile();
-          });
-          return saved;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && typeof saved === 'object' && saved.profiles && typeof saved.profiles === 'object') {
+            const { state: migrated, didMigrate } = migrateState(saved);
+            if (didMigrate) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated)); } catch (e) {}
+            }
+            return migrated;
+          }
         }
       } catch (e) {}
       const profiles = {};
       HEROES.forEach(h => profiles[h.id] = defaultProfile());
-      return { profiles };
+      return { schemaVersion: CURRENT_SCHEMA_VERSION, profiles };
     }
 
     function saveState() {
@@ -1579,7 +1807,7 @@
     };
 
     /* ==================== 2-FRAME SPRITE SWAP + FULL-ARENA MELEE + IMPACT ==================== */
-    function playHeroAttackAnimation(heroId, phase, isHeavy, isCrit, isSuper = false) {
+    function playHeroAttackAnimation(heroId, bossId, phase, isHeavy, isCrit, isSuper = false) {
       const hero = HEROES.find(h => h.id === heroId);
       const heroFighter = document.getElementById('hero-fighter');
       const heroArt = document.getElementById('hero-stage-art');
@@ -1713,19 +1941,23 @@
       setTimeout(() => {
         SFX.impact(heroId, isHeavy, isCrit, isSuper);
 
-        const hurtSrc = BOSS_SPRITES[phase].hurt;
+        const hurtSrc = getBossPhaseConfig(bossId, phase).hurt;
         if (loadedOptionalSprites.has(hurtSrc)) {
           clearTimeout(bossPoseTimer);
           bossImg.src = hurtSrc;
+          applyBossPoseVisuals(bossArt, bossId, phase, 'hurt');
           bossPoseTimer = setTimeout(() => {
             if (currentHeroId) {
               const pNow = getProfile();
-              if (pNow.bossHp <= 0 && loadedOptionalSprites.has(BOSS_SPRITES[pNow.phase].ko)) {
-                bossImg.src = BOSS_SPRITES[pNow.phase].ko;
+              const nowCfg = getBossPhaseConfig(pNow.boss, pNow.phase);
+              if (pNow.bossHp <= 0 && loadedOptionalSprites.has(nowCfg.ko)) {
+                bossImg.src = nowCfg.ko;
                 bossArt.classList.add('boss-ko');
+                applyBossPoseVisuals(bossArt, pNow.boss, pNow.phase, 'ko');
               } else {
-                bossImg.src = BOSS_SPRITES[pNow.phase].idle;
+                bossImg.src = nowCfg.idle;
                 bossArt.classList.remove('boss-ko');
+                applyBossPoseVisuals(bossArt, pNow.boss, pNow.phase, 'idle');
               }
             }
           }, 520);
@@ -1851,12 +2083,19 @@
 
       HEROES.forEach(hero => {
         const p = state.profiles[hero.id];
-        const maxHp = p.phase === 1 ? 500 : 250;
+        const maxHp = getBossMaxHp(p.phase, p.boss);
         const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
 
-        let statusText = `Phase ${p.phase} • ${p.bossHp}/${maxHp} HP`;
-        if (p.wonPhase2) statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />Both Phases Beaten!</span>';
-        else if (p.wonPhase1 && p.phase === 1) statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Phase 1 Won! Ready for Phase 2</span>';
+        let statusText = `Boss ${p.boss} • Phase ${p.phase} • ${p.bossHp}/${maxHp} HP`;
+        if (p.wonBoss2Phase2) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />All Bosses Beaten!</span>';
+        } else if (p.boss === 2 && p.wonBoss2Phase1 && p.phase === 1) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boxfort P1 Won! Ready for P2</span>';
+        } else if (p.boss === 1 && p.wonPhase2) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boss 1 Won! Ready for Boss 2</span>';
+        } else if (p.boss === 1 && p.wonPhase1 && p.phase === 1) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Phase 1 Won! Ready for Phase 2</span>';
+        }
 
         const card = document.createElement('div');
         card.className = 'hero-card';
@@ -1877,6 +2116,7 @@
             <div class="reward-pills">
               ${p.wonPhase1 ? '<span class="pill"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Swig Soda</span>' : ''}
               ${p.wonPhase2 ? '<span class="pill treat"><img class="ui-icon ui-icon-sm" src="assets/swig-treat.png" alt="" />Swig Treat</span>' : ''}
+              ${p.wonBoss2Phase2 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />Boxfort KO</span>' : (p.wonBoss2Phase1 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boss 2 P1</span>' : '')}
               ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;"><img class="ui-icon ui-icon-sm" src="assets/icon-items.png" alt="" />${totalItems(p)} items</span>` : ''}
             </div>
           </div>
@@ -1920,7 +2160,7 @@
       bossArt.style.transition = '';
 
       const p = getProfile();
-      if (p.bossHp <= 0) openVictoryModal(p.phase);
+      if (p.bossHp <= 0) openVictoryModal(p.phase, p.boss);
     }
 
     function backToSelect() {
@@ -1935,19 +2175,22 @@
     function renderBattleScreen() {
       const hero = HEROES.find(h => h.id === currentHeroId);
       const p = getProfile();
-      const maxHp = p.phase === 1 ? 500 : 250;
+      const bossCfg = getBossConfig(p.boss);
+      const phaseCfg = getBossPhaseConfig(p.boss, p.phase);
+      const maxHp = phaseCfg.maxHp;
       const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
 
       const banner = document.getElementById('battle-banner');
-      banner.textContent = p.phase === 1 ? 'CLEAN-UP BATTLE!' : 'PHASE 2 BATTLE!';
+      banner.textContent = phaseCfg.bannerText;
       banner.classList.toggle('phase2', p.phase === 2);
+
+      document.getElementById('boss-name-text').textContent = bossCfg.upperName;
 
       const phaseChip = document.getElementById('phase-chip');
       phaseChip.textContent = `PHASE ${p.phase}`;
       phaseChip.classList.toggle('p2', p.phase === 2);
 
-      document.getElementById('boss-status-hint').textContent =
-        p.phase === 1 ? 'Prize: Swig Soda!' : 'Bonus Prize: Swig Treat!';
+      document.getElementById('boss-status-hint').textContent = phaseCfg.statusHint;
 
       const hpFill = document.getElementById('boss-hp-fill');
       hpFill.style.width = `${pct}%`;
@@ -1976,16 +2219,42 @@
       document.getElementById('hero-stage-tag').textContent = `${hero.name} • ${hero.role}`;
       const isKo = p.bossHp <= 0;
       const bossArtEl = document.getElementById('boss-stage-art');
-      document.getElementById('boss-stage-img').src =
-        isKo ? BOSS_SPRITES[p.phase].ko : BOSS_SPRITES[p.phase].idle;
+      const bossImgEl = document.getElementById('boss-stage-img');
+      bossImgEl.src = isKo ? phaseCfg.ko : phaseCfg.idle;
+      bossImgEl.alt = bossCfg.name;
+      applyBossPoseVisuals(bossArtEl, p.boss, p.phase, isKo ? 'ko' : 'idle');
       bossArtEl.classList.toggle('phase2', p.phase === 2);
       bossArtEl.classList.toggle('boss-ko', isKo);
       document.getElementById('battle-screen').classList.toggle('phase2-mood', p.phase === 2);
       const bossTag = document.getElementById('boss-stage-tag');
       bossTag.innerHTML = isKo
-        ? '<img class="ui-icon ui-icon-sm" src="assets/icon-upgrades.png" alt="" /><span>Lord of Clutter (KO!)</span>'
-        : (p.phase === 1 ? '<span>Lord of Clutter</span>' : '<img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" /><span>MEGA LORD OF CLUTTER</span>');
+        ? `<img class="ui-icon ui-icon-sm" src="assets/icon-upgrades.png" alt="" /><span>${phaseCfg.koTagName}</span>`
+        : (p.phase === 1
+            ? `<span>${phaseCfg.tagName}</span>`
+            : `<img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" /><span>${phaseCfg.tagName}</span>`);
       bossTag.classList.toggle('phase2-tag', p.phase === 2);
+
+      // On-stage next-step CTA so players viewing a KO'd boss are never stuck
+      const nextStageWrap = document.getElementById('next-stage-wrap');
+      if (isKo) {
+        nextStageWrap.classList.add('show');
+        if (p.boss === 1 && p.phase === 1) {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', startPhase2);
+        } else if (p.boss === 1 && p.phase === 2) {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Boss 2: Baron Boxfort! (${PHASE1_MAX_HP} HP)</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', startBoss2);
+        } else if (p.boss === 2 && p.phase === 1) {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Baron Boxfort Phase 2 (+${PHASE2_MAX_HP} HP!)</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', startPhase2);
+        } else {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-trophy.png" alt="" /><span>View Ultimate Victory!</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', () => openVictoryModal(2, 2));
+        }
+      } else {
+        nextStageWrap.classList.remove('show');
+        nextStageWrap.innerHTML = '';
+      }
 
       const mediumDmg = 50 + (p.stuffies >= 3 ? 5 : 0);
       document.getElementById('val-medium').innerHTML =
@@ -2044,7 +2313,7 @@
       const isHeavy = totalDmg >= 75 || isSuperUpgrade;
       p.bossHp = Math.max(0, p.bossHp - totalDmg);
 
-      const delay = playHeroAttackAnimation(currentHeroId, p.phase, isHeavy, isCrit, isSuperUpgrade);
+      const delay = playHeroAttackAnimation(currentHeroId, p.boss, p.phase, isHeavy, isCrit, isSuperUpgrade);
 
       setTimeout(() => {
         if (isSuperUpgrade) {
@@ -2057,11 +2326,13 @@
       }, delay);
 
       if (p.bossHp === 0) {
-        if (p.phase === 1) p.wonPhase1 = true;
-        if (p.phase === 2) p.wonPhase2 = true;
+        if (p.boss === 1 && p.phase === 1) p.wonPhase1 = true;
+        if (p.boss === 1 && p.phase === 2) p.wonPhase2 = true;
+        if (p.boss === 2 && p.phase === 1) p.wonBoss2Phase1 = true;
+        if (p.boss === 2 && p.phase === 2) p.wonBoss2Phase2 = true;
         saveState();
         renderBattleScreen();
-        setTimeout(() => openVictoryModal(p.phase), delay + 1150);
+        setTimeout(() => openVictoryModal(p.phase, p.boss), delay + 1150);
       } else {
         saveState();
         renderBattleScreen();
@@ -2124,7 +2395,7 @@
       if (!p.history || p.history.length === 0) return;
       const prev = p.history.pop();
       const remainingHistory = p.history;
-      state.profiles[currentHeroId] = { ...prev, history: remainingHistory };
+      state.profiles[currentHeroId] = { ...defaultProfile(), ...prev, history: remainingHistory };
       SFX.undo();
       saveState();
       closeAllModals();
@@ -2209,10 +2480,53 @@
       });
     }
 
+    /* ==================== BOSS & PHASE TRANSITIONS ==================== */
+    function playBossEntranceTransform(toastMsg) {
+      SFX.phase2Roar();
+      const bossArt = document.getElementById('boss-stage-art');
+      const screen = document.getElementById('arena');
+      bossArt.classList.remove('phase2-entrance');
+      void bossArt.offsetWidth;
+      bossArt.classList.add('phase2-entrance');
+      setTimeout(() => bossArt.classList.remove('phase2-entrance'), 900);
+      screen.classList.remove('screen-shake-med', 'screen-shake-big');
+      void screen.offsetWidth;
+      screen.classList.add('screen-shake-big');
+      showToast(toastMsg, 'assets/icon-crown.png');
+    }
+
+    function startPhase2() {
+      const p = getProfile();
+      if (!p) return;
+      const p2Cfg = getBossPhaseConfig(p.boss, 2);
+      pushUndoSnapshot(p);
+      p.phase = 2;
+      p.bossHp = p2Cfg.maxHp;
+      saveState();
+      closeAllModals();
+      renderBattleScreen();
+      playBossEntranceTransform(p2Cfg.toastText);
+    }
+
+    function startBoss2() {
+      const p = getProfile();
+      if (!p) return;
+      const b2P1 = getBossPhaseConfig(2, 1);
+      pushUndoSnapshot(p);
+      p.boss = 2;
+      p.phase = 1;
+      p.bossHp = b2P1.maxHp;
+      saveState();
+      closeAllModals();
+      renderBattleScreen();
+      playBossEntranceTransform(`BARON BOXFORT APPEARED! Boss 2 begins (${b2P1.maxHp} HP)!`);
+    }
+
     /* ==================== VICTORY MODAL ==================== */
-    function openVictoryModal(phase) {
+    function openVictoryModal(phase, bossId = null) {
       const hero = HEROES.find(h => h.id === currentHeroId);
       const p = getProfile();
+      const activeBoss = bossId || p.boss || 1;
       SFX.victory();
       launchConfetti();
 
@@ -2221,50 +2535,72 @@
       const subtext = document.getElementById('victory-subtext');
       const actions = document.getElementById('victory-actions');
 
-      if (phase === 1) {
+      if (activeBoss === 1 && phase === 1) {
         headline.className = 'victory-banner-text';
         headline.textContent = 'You won! You get a Swig soda!';
         artRow.innerHTML = `
           <img src="assets/swig-soda.png" alt="Swig Soda" />
           <img src="${hero.img}" alt="${hero.name}" />
         `;
-        subtext.textContent = `Awesome decluttering, ${hero.name}! Ready to face the Crowned Lord of Clutter in Phase 2 (+250 HP) to earn a Swig treat too?`;
+        subtext.textContent = `Awesome decluttering, ${hero.name}! Ready to face the Crowned Lord of Clutter in Phase 2 (+${PHASE2_MAX_HP} HP) to earn a Swig treat too?`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
-            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+250 HP for a Treat!)</span>
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span>
           </button>
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
           </button>
         `;
-        document.getElementById('btn-start-p2').addEventListener('click', () => {
-          pushUndoSnapshot(p);
-          p.phase = 2;
-          p.bossHp = 250;
-          saveState();
-          closeAllModals();
-          renderBattleScreen();
-          SFX.phase2Roar();
-          const bossArt = document.getElementById('boss-stage-art');
-          const screen = document.getElementById('arena');
-          bossArt.classList.remove('phase2-entrance');
-          void bossArt.offsetWidth;
-          bossArt.classList.add('phase2-entrance');
-          setTimeout(() => bossArt.classList.remove('phase2-entrance'), 900);
-          screen.classList.remove('screen-shake-med', 'screen-shake-big');
-          void screen.offsetWidth;
-          screen.classList.add('screen-shake-big');
-          showToast('MEGA LORD OF CLUTTER APPEARED! Beat 250 HP for a Swig Treat!', 'assets/icon-crown.png');
-        });
-      } else {
+        document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
+      } else if (activeBoss === 1 && phase === 2) {
         headline.className = 'victory-banner-text ultimate';
-        headline.textContent = 'ULTIMATE VICTORY! Swig Soda + Treat!';
+        headline.textContent = 'BOSS 1 DEFEATED! Swig Soda + Treat!';
         artRow.innerHTML = `
           <img src="assets/swig-soda.png" alt="Swig Soda" />
           <img src="assets/swig-treat.png" alt="Swig Treat" />
           <img src="${hero.img}" alt="${hero.name}" />
         `;
-        subtext.textContent = `${hero.name} defeated BOTH phases of the Lord of Clutter and earned a Swig soda AND a Swig treat!`;
+        subtext.textContent = `${hero.name} defeated BOTH phases of the Lord of Clutter and earned a Swig soda AND a Swig treat! Ready to challenge Boss 2: Baron Boxfort (${PHASE1_MAX_HP} HP)?`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-start-boss2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Boss 2: Baron Boxfort! (${PHASE1_MAX_HP} HP)</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
+            Stay Here
+          </button>
+        `;
+        document.getElementById('btn-start-boss2').addEventListener('click', startBoss2);
+        document.getElementById('btn-vic-close').addEventListener('click', closeAllModals);
+      } else if (activeBoss === 2 && phase === 1) {
+        headline.className = 'victory-banner-text';
+        headline.textContent = 'Baron Boxfort Phase 1 Beaten!';
+        artRow.innerHTML = `
+          <img class="victory-boss-ko" src="assets/boss2-phase1-ko.png" alt="Baron Boxfort KO" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `Awesome work, ${hero.name}! Baron Boxfort is powering up into MEGA BARON BOXFORT for Phase 2 (+${PHASE2_MAX_HP} HP)!`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP!)</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
+          </button>
+        `;
+        document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
+      } else {
+        headline.className = 'victory-banner-text ultimate';
+        headline.textContent = 'ULTIMATE CHAMPION! Both Bosses Defeated!';
+        artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
+          <img src="assets/swig-treat.png" alt="Swig Treat" />
+          <img class="victory-boss-ko" src="assets/boss2-phase2-ko.png" alt="Baron Boxfort Defeated" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `${hero.name} crushed BOTH the Lord of Clutter AND Baron Boxfort across all 4 phases!`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 26px; font-size:1.05rem;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
@@ -2286,7 +2622,7 @@
       resetStep = 1;
       document.getElementById('reset-title').textContent = `Reset ${hero.name}'s Battle? (1 of 2)`;
       document.getElementById('reset-desc').textContent =
-        `Are you sure you want to reset ${hero.name}'s progress back to Phase 1 (500 HP)?`;
+        `Are you sure you want to reset ${hero.name}'s progress back to Boss 1, Phase 1 (${PHASE1_MAX_HP} HP)?`;
       document.getElementById('reset-confirm').textContent = 'Yes, Continue';
       document.getElementById('reset-modal').classList.add('open');
     }
