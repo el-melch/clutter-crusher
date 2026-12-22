@@ -326,6 +326,68 @@
       display: inline-block;
       vertical-align: middle;
     }
+    .ui-icon {
+      width: 1.35em;
+      height: 1.35em;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+      filter: drop-shadow(0 1px 1px rgba(78, 51, 34, 0.22));
+      pointer-events: none;
+    }
+    .ui-icon-sm {
+      width: 1.15em;
+      height: 1.15em;
+    }
+    .ui-icon-lg {
+      width: 1.6em;
+      height: 1.6em;
+    }
+    #btn-sound {
+      padding: 5px 10px;
+    }
+    #btn-sound img {
+      width: 24px;
+      height: 24px;
+    }
+    .inline-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .fighter-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .upg-info h3 {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .upg-status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .modal-box h2, .pin-card h2 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    #toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
 
     .hud-badges {
       display: flex;
@@ -1073,7 +1135,7 @@
 
   <div id="pin-overlay">
     <div class="stitched-panel pin-card" id="pin-card">
-      <h2 id="pin-title">🔒 Parent Lock</h2>
+      <h2 id="pin-title"><img class="ui-icon" src="assets/icon-lock.png" alt="" /><span>Parent Lock</span></h2>
       <p class="pin-subtitle" id="pin-subtitle">Enter 4-digit Parent PIN to play</p>
       <div class="pin-dots" id="pin-dots">
         <span class="pin-dot"></span>
@@ -1093,7 +1155,7 @@
         <button class="btn-stitch pin-key" data-digit="9">9</button>
         <button class="btn-stitch pin-key action-key" id="pin-clear">Clear</button>
         <button class="btn-stitch pin-key" data-digit="0">0</button>
-        <button class="btn-stitch pin-key action-key" id="pin-back">⌫</button>
+        <button class="btn-stitch pin-key action-key" id="pin-back" aria-label="Backspace"><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
       </div>
       <p class="pin-hint" id="pin-hint">Default PIN: 1234 (can be changed once unlocked)</p>
       <div class="modal-actions" id="pin-cancel-wrap" style="display:none; margin-top:12px;">
@@ -1105,8 +1167,8 @@
   <div class="app-shell">
     <section id="select-screen">
       <div class="select-parent-bar">
-        <button class="btn-stitch parent-mini-btn" id="btn-change-pin" title="Change Parent PIN">🔑 PIN</button>
-        <button class="btn-stitch parent-mini-btn" id="btn-lock-app" title="Lock Game">🔒 Lock</button>
+        <button class="btn-stitch parent-mini-btn" id="btn-change-pin" title="Change Parent PIN"><img class="ui-icon" src="assets/icon-key.png" alt="" /><span>PIN</span></button>
+        <button class="btn-stitch parent-mini-btn" id="btn-lock-app" title="Lock Game"><img class="ui-icon" src="assets/icon-lock.png" alt="" /><span>Lock</span></button>
       </div>
       <div class="stitched-panel title-banner">
         <h1>CHOOSE YOUR HERO</h1>
@@ -1120,7 +1182,7 @@
         <div class="hud-left">
           <button class="btn-stitch hud-btn" id="btn-back"><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg><span>Heroes</span></button>
           <button class="btn-stitch hud-btn undo-btn" id="btn-undo" disabled><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-5a6 6 0 0 0-6-6H4"/></svg><span>Undo</span></button>
-          <button class="btn-stitch hud-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+          <button class="btn-stitch hud-btn" id="btn-sound" title="Toggle Sound"><img class="ui-icon" id="sound-icon-img" src="assets/icon-sound-on.png" alt="Sound On" /></button>
         </div>
 
         <div class="stitched-panel battle-title-banner" id="battle-banner">
@@ -1130,7 +1192,7 @@
         <div class="hud-right">
           <div class="hud-badges">
             <div class="stat-badge" title="Total declutter tasks logged">
-              📦 Items: <span id="items-count">0</span>/10
+              <img class="ui-icon" src="assets/icon-items.png" alt="" /> Items: <span id="items-count">0</span>/10
               <span class="crit-pips" id="crit-pips" style="display:none;">
                 <span class="crit-pip"></span>
                 <span class="crit-pip"></span>
@@ -1138,7 +1200,7 @@
               </span>
             </div>
             <div class="stat-badge" title="Stuffies donated">
-              🧸 Stuffies: <span id="stuffies-count">0</span>
+              <img class="ui-icon" src="assets/icon-stuffie.png" alt="" /> Stuffies: <span id="stuffies-count">0</span>
             </div>
           </div>
           <button class="btn-stitch hud-btn reset-btn" id="btn-reset" title="Reset this child's progress"><svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 4 3 10 9 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L3 10"/></svg><span>Reset</span></button>
@@ -1224,7 +1286,7 @@
 
   <div class="modal-backdrop" id="upgrades-modal">
     <div class="stitched-panel modal-box">
-      <h2>⭐ Hero Upgrades</h2>
+      <h2><img class="ui-icon" src="assets/icon-upgrades.png" alt="" /><span>Hero Upgrades</span></h2>
       <p style="margin:0; font-size:0.9rem; color:#7c553a;">Complete decluttering milestones to unlock special boosts!</p>
       <div class="upgrade-list" id="upgrade-list"></div>
       <div class="modal-actions">
@@ -1733,9 +1795,19 @@
     }
 
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, iconSrc = null) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      el.innerHTML = '';
+      if (iconSrc) {
+        const im = document.createElement('img');
+        im.className = 'ui-icon';
+        im.src = iconSrc;
+        im.alt = '';
+        el.appendChild(im);
+      }
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
       el.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
@@ -1760,8 +1832,8 @@
         const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
 
         let statusText = `Phase ${p.phase} • ${p.bossHp}/${maxHp} HP`;
-        if (p.wonPhase2) statusText = '🏆 Both Phases Beaten!';
-        else if (p.wonPhase1 && p.phase === 1) statusText = '🥤 Phase 1 Won! Ready for Phase 2';
+        if (p.wonPhase2) statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />Both Phases Beaten!</span>';
+        else if (p.wonPhase1 && p.phase === 1) statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Phase 1 Won! Ready for Phase 2</span>';
 
         const card = document.createElement('div');
         card.className = 'hero-card';
@@ -1780,9 +1852,9 @@
               <div class="mini-bar-fill ${p.phase === 2 ? 'phase2' : ''}" style="width:${pct}%"></div>
             </div>
             <div class="reward-pills">
-              ${p.wonPhase1 ? '<span class="pill">🥤 Swig Soda</span>' : ''}
-              ${p.wonPhase2 ? '<span class="pill treat">🍪 Swig Treat</span>' : ''}
-              ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;">📦 ${totalItems(p)} items</span>` : ''}
+              ${p.wonPhase1 ? '<span class="pill"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Swig Soda</span>' : ''}
+              ${p.wonPhase2 ? '<span class="pill treat"><img class="ui-icon ui-icon-sm" src="assets/swig-treat.png" alt="" />Swig Treat</span>' : ''}
+              ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;"><img class="ui-icon ui-icon-sm" src="assets/icon-items.png" alt="" />${totalItems(p)} items</span>` : ''}
             </div>
           </div>
           <button class="btn-stitch select-btn">PLAY!</button>
@@ -1887,14 +1959,14 @@
       bossArtEl.classList.toggle('boss-ko', isKo);
       document.getElementById('battle-screen').classList.toggle('phase2-mood', p.phase === 2);
       const bossTag = document.getElementById('boss-stage-tag');
-      bossTag.textContent = isKo
-        ? '💫 Lord of Clutter (KO!)'
-        : (p.phase === 1 ? 'Lord of Clutter' : '👑 MEGA LORD OF CLUTTER');
+      bossTag.innerHTML = isKo
+        ? '<img class="ui-icon ui-icon-sm" src="assets/icon-upgrades.png" alt="" /><span>Lord of Clutter (KO!)</span>'
+        : (p.phase === 1 ? '<span>Lord of Clutter</span>' : '<img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" /><span>MEGA LORD OF CLUTTER</span>');
       bossTag.classList.toggle('phase2-tag', p.phase === 2);
 
       const mediumDmg = 50 + (p.stuffies >= 3 ? 5 : 0);
-      document.getElementById('val-medium').textContent =
-        p.stuffies >= 3 ? `-${mediumDmg} HP ✨` : `-50 HP`;
+      document.getElementById('val-medium').innerHTML =
+        p.stuffies >= 3 ? `<span class="inline-row">-${mediumDmg} HP <img class="ui-icon ui-icon-sm" src="assets/icon-upgrades.png" alt="" /></span>` : `-50 HP`;
 
       const defeated = p.bossHp <= 0;
       ['act-small', 'act-medium', 'act-large', 'act-trash'].forEach(id => {
@@ -1925,7 +1997,7 @@
       const p = getProfile();
       if (!p || p.bossHp <= 0) return;
       SFX.superCharge();
-      showSuperBanner(`⚡ ${name} ACTIVATED!`, `Super-Powered Attack: -${bonusDmg} Bonus HP!`);
+      showSuperBanner(`<span class="inline-row"><img class="ui-icon" src="assets/icon-bolt.png" alt="" />${name} ACTIVATED!</span>`, `Super-Powered Attack: -${bonusDmg} Bonus HP!`);
       setTimeout(() => {
         applyDamage(bonusDmg, true);
       }, 360);
@@ -1987,7 +2059,7 @@
       if (type === 'trash')  { p.trashCount++;  dmg = 25; }
 
       if (prevItems < 10 && totalItems(p) >= 10) {
-        showToast('⭐ Critical Tidy unlocked! Every 3rd hit CRITS!');
+        showToast('Critical Tidy unlocked! Every 3rd hit CRITS!', 'assets/icon-bolt.png');
       }
 
       // Check if a one-time super upgrade should auto-fire right after this hit
@@ -2018,7 +2090,7 @@
       spawnPopup(document.getElementById('hero-fighter'), '+1 Stuffie!', 'stuffie');
 
       if (prev < 3 && p.stuffies >= 3) {
-        showToast('⭐ Stuffie Wrangler unlocked! Medium Toys now deal +5!');
+        showToast('Stuffie Wrangler unlocked! Medium Toys now deal +5!', 'assets/icon-stuffie.png');
       }
       saveState();
       renderBattleScreen();
@@ -2034,7 +2106,7 @@
       saveState();
       closeAllModals();
       renderBattleScreen();
-      showToast('↩ Undid last action');
+      showToast('Undid last action');
     }
 
     /* ==================== UPGRADES MODAL ==================== */
@@ -2051,14 +2123,14 @@
 
       const upgrades = [
         {
-          name: '🧸 Stuffie Wrangler',
+          name: '<img class="ui-icon ui-icon-lg" src="assets/icon-stuffie.png" alt="" /><span>Stuffie Wrangler</span>',
           desc: 'Passive: +5 damage to Medium Toys indefinitely.',
           unlocked: p.stuffies >= 3,
           progress: `${Math.min(p.stuffies, 3)} / 3 Stuffies`,
           type: 'passive'
         },
         {
-          name: '🗑️ Trash Bash',
+          name: '<img class="ui-icon ui-icon-lg" src="assets/icon-trash-bag.png" alt="" /><span>Trash Bash</span>',
           desc: 'Auto-Triggers at 5 Trash Bags: Unleashes a super-powered +25 bonus attack!',
           unlocked: p.trashCount >= 5,
           used: p.trashBashUsed,
@@ -2066,7 +2138,7 @@
           type: 'auto'
         },
         {
-          name: '💪 Heavy Lifter',
+          name: '<img class="ui-icon ui-icon-lg" src="assets/icon-barbell.png" alt="" /><span>Heavy Lifter</span>',
           desc: 'Auto-Triggers at 2 Large Toys: Unleashes a super-powered +30 bonus attack!',
           unlocked: p.largeCount >= 2,
           used: p.heavyLifterUsed,
@@ -2074,7 +2146,7 @@
           type: 'auto'
         },
         {
-          name: '⚡ Critical Tidy',
+          name: '<img class="ui-icon ui-icon-lg" src="assets/icon-bolt.png" alt="" /><span>Critical Tidy</span>',
           desc: 'Passive: Every 3rd attack triggers a CRIT (+15 extra damage)!',
           unlocked: items >= 10,
           progress: `${Math.min(items, 10)} / 10 Items Donated`,
@@ -2090,10 +2162,10 @@
         let rightHtml = '';
         if (u.type === 'passive') {
           rightHtml = u.unlocked
-            ? `<span class="upg-status-tag active">ACTIVE ✓</span>`
+            ? `<span class="upg-status-tag active">ACTIVE <img class="ui-icon ui-icon-sm" src="assets/icon-check.png" alt="" /></span>`
             : `<span class="upg-status-tag locked">LOCKED</span>`;
         } else {
-          if (u.used) rightHtml = `<span class="upg-status-tag used">TRIGGERED ✓</span>`;
+          if (u.used) rightHtml = `<span class="upg-status-tag used">TRIGGERED <img class="ui-icon ui-icon-sm" src="assets/icon-check.png" alt="" /></span>`;
           else if (u.unlocked) rightHtml = `<span class="upg-status-tag active">READY NEXT HIT!</span>`;
           else rightHtml = `<span class="upg-status-tag locked">LOCKED</span>`;
         }
@@ -2136,10 +2208,10 @@
         subtext.textContent = `Awesome decluttering, ${hero.name}! Ready to face the Crowned Lord of Clutter in Phase 2 (+250 HP) to earn a Swig treat too?`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
-            👑 Battle Phase 2 (+250 HP for a Treat!)
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+250 HP for a Treat!)</span>
           </button>
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
-            🏠 Back to Heroes
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
           </button>
         `;
         document.getElementById('btn-start-p2').addEventListener('click', () => {
@@ -2159,7 +2231,7 @@
           screen.classList.remove('screen-shake-med', 'screen-shake-big');
           void screen.offsetWidth;
           screen.classList.add('screen-shake-big');
-          showToast('👑 MEGA LORD OF CLUTTER APPEARED! Beat 250 HP for a Swig Treat!');
+          showToast('MEGA LORD OF CLUTTER APPEARED! Beat 250 HP for a Swig Treat!', 'assets/icon-crown.png');
         });
       } else {
         headline.className = 'victory-banner-text ultimate';
@@ -2172,7 +2244,7 @@
         subtext.textContent = `${hero.name} defeated BOTH phases of the Lord of Clutter and earned a Swig soda AND a Swig treat!`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 26px; font-size:1.05rem;">
-            🏠 Back to Heroes
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
           </button>
           <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
             Stay Here
@@ -2209,7 +2281,7 @@
         saveState();
         closeAllModals();
         renderBattleScreen();
-        showToast(`↺ ${hero.name}'s battle was reset`);
+        showToast(`${hero.name}'s battle was reset`);
       }
     });
 
@@ -2225,7 +2297,7 @@
     document.getElementById('btn-reset').addEventListener('click', openResetModal);
     document.getElementById('btn-sound').addEventListener('click', (e) => {
       soundEnabled = !soundEnabled;
-      e.target.textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-icon-img').src = soundEnabled ? 'assets/icon-sound-on.png' : 'assets/icon-sound-off.png';
     });
 
     document.getElementById('act-small').addEventListener('click', () => handleTask('small'));
@@ -2281,12 +2353,12 @@
       const cancelWrap = document.getElementById('pin-cancel-wrap');
 
       if (mode === 'unlock') {
-        title.textContent = '🔒 Parent Lock';
+        title.innerHTML = '<img class="ui-icon" src="assets/icon-lock.png" alt="" /><span>Parent Lock</span>';
         sub.textContent = 'Enter 4-digit Parent PIN to open Clutter Crusher';
         hint.style.display = getSavedPin() === '1234' ? 'block' : 'none';
         cancelWrap.style.display = 'none';
       } else {
-        title.textContent = '🔑 Set New Parent PIN';
+        title.innerHTML = '<img class="ui-icon" src="assets/icon-key.png" alt="" /><span>Set New Parent PIN</span>';
         sub.textContent = 'Enter a new 4-digit PIN';
         hint.style.display = 'none';
         cancelWrap.style.display = 'flex';
@@ -2338,7 +2410,7 @@
           pinEntry = '';
           updatePinDots(false);
           SFX.stuffie();
-          showToast('🔑 Parent PIN updated!');
+          showToast('Parent PIN updated!', 'assets/icon-key.png');
         } else {
           updatePinDots(true);
           card.classList.remove('shake');
