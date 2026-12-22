@@ -1349,7 +1349,8 @@
     ];
 
     const PHASE1_MAX_HP = 500;
-    const PHASE2_MAX_HP = 1000;
+    const PHASE2_MAX_HP = 750;
+    const V2_PHASE2_MAX_HP = 1000;
     const LEGACY_PHASE2_MAX_HP = 250;
 
     const BOSSES = {
@@ -1478,7 +1479,7 @@
 
     /* ==================== STATE & AUTO-SAVE ==================== */
     const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
-    const CURRENT_SCHEMA_VERSION = 3;
+    const CURRENT_SCHEMA_VERSION = 4;
 
     function defaultProfile() {
       return {
@@ -1541,7 +1542,7 @@
         // v1 -> v2: Phase 2 boss HP increased from 250 to 1000.
         // Preserve damage already dealt for mid-Phase 2 players and their Phase 2 undo snapshots,
         // leaving Phase 1 players, Phase 1 winners, and completed Phase 2 winners untouched.
-        const phase2Delta = PHASE2_MAX_HP - LEGACY_PHASE2_MAX_HP;
+        const phase2Delta = V2_PHASE2_MAX_HP - LEGACY_PHASE2_MAX_HP;
         const migratePhase2Hp = (entry) => {
           if (
             entry &&
@@ -1552,7 +1553,7 @@
             entry.bossHp > 0 &&
             entry.bossHp <= LEGACY_PHASE2_MAX_HP
           ) {
-            entry.bossHp = Math.min(PHASE2_MAX_HP, entry.bossHp + phase2Delta);
+            entry.bossHp = Math.min(V2_PHASE2_MAX_HP, entry.bossHp + phase2Delta);
           }
         };
 
@@ -1578,6 +1579,28 @@
           ensureBossFields(p);
           if (Array.isArray(p.history)) {
             p.history.forEach(ensureBossFields);
+          }
+        });
+      }
+
+      if (fromVersion < 4) {
+        // v3 -> v4: Phase 2 boss HP lowered from 1000 to 750 for both Boss 1 and Boss 2.
+        // Preserve exact damage already dealt for active mid-Phase 2 players and their Phase 2 undo snapshots,
+        // clamping players who already dealt >= 750 damage to 1 HP so their next hit triggers Victory cleanly.
+        const phase2Reduction = V2_PHASE2_MAX_HP - PHASE2_MAX_HP;
+        const adjustPhase2HpDown = (entry) => {
+          if (!entry || entry.phase !== 2 || typeof entry.bossHp !== 'number' || entry.bossHp <= 0) return;
+          const isActiveBoss1P2 = entry.boss === 1 && !entry.wonPhase2;
+          const isActiveBoss2P2 = entry.boss === 2 && !entry.wonBoss2Phase2;
+          if (isActiveBoss1P2 || isActiveBoss2P2) {
+            entry.bossHp = Math.min(PHASE2_MAX_HP, Math.max(1, entry.bossHp - phase2Reduction));
+          }
+        };
+
+        Object.values(profiles).forEach(p => {
+          adjustPhase2HpDown(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(adjustPhase2HpDown);
           }
         });
       }
