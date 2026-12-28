@@ -1531,7 +1531,7 @@
             tagName: 'Baron Boxfort',
             koTagName: 'Baron Boxfort (KO!)',
             bannerText: 'BOSS 2: BARON BOXFORT!',
-            statusHint: 'Boss 2 • Phase 1!',
+            statusHint: 'Prize: 2nd Swig Soda!',
             idle: 'assets/boss2-phase1.png',
             hurt: 'assets/boss2-phase1-hurt.png',
             ko: 'assets/boss2-phase1-ko.png',
@@ -1546,9 +1546,9 @@
             tagName: 'MEGA BARON BOXFORT',
             koTagName: 'Baron Boxfort (KO!)',
             bannerText: 'BOSS 2 • PHASE 2!',
-            statusHint: 'Boss 2 • Final Phase!',
+            statusHint: 'Bonus Prize: 2nd Swig Treat!',
             crownedName: 'Crowned Baron Boxfort',
-            toastText: `MEGA BARON BOXFORT APPEARED! Beat ${PHASE2_MAX_HP} HP for Ultimate Victory!`,
+            toastText: `MEGA BARON BOXFORT APPEARED! Beat ${PHASE2_MAX_HP} HP for a 2nd Swig Treat!`,
             idle: 'assets/boss2-phase2.png',
             hurt: 'assets/boss2-phase2-hurt.png',
             ko: 'assets/boss2-phase2-ko.png',
@@ -1607,7 +1607,7 @@
 
     /* ==================== STATE & AUTO-SAVE ==================== */
     const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
-    const CURRENT_SCHEMA_VERSION = 5;
+    const CURRENT_SCHEMA_VERSION = 6;
 
     function defaultProfile() {
       return {
@@ -1628,8 +1628,27 @@
         wonBoss2Phase2: false,
         sodaRedeemed: false,
         treatRedeemed: false,
+        soda2Redeemed: false,
+        treat2Redeemed: false,
         history: []
       };
+    }
+
+    function normalizeRewardFlags(entry) {
+      if (!entry || typeof entry !== 'object') return;
+      entry.wonPhase1 = Boolean(entry.wonPhase1);
+      entry.wonPhase2 = Boolean(entry.wonPhase2);
+      entry.wonBoss2Phase1 = Boolean(entry.wonBoss2Phase1);
+      entry.wonBoss2Phase2 = Boolean(entry.wonBoss2Phase2);
+      entry.sodaRedeemed = Boolean(entry.sodaRedeemed);
+      entry.treatRedeemed = Boolean(entry.treatRedeemed);
+      entry.soda2Redeemed = Boolean(entry.soda2Redeemed);
+      entry.treat2Redeemed = Boolean(entry.treat2Redeemed);
+      // Redeemed only makes sense for rewards that have been earned
+      if (!entry.wonPhase1) entry.sodaRedeemed = false;
+      if (!entry.wonPhase2) entry.treatRedeemed = false;
+      if (!entry.wonBoss2Phase1) entry.soda2Redeemed = false;
+      if (!entry.wonBoss2Phase2) entry.treat2Redeemed = false;
     }
 
     function normalizeProfile(raw) {
@@ -1637,29 +1656,14 @@
       if (!raw || typeof raw !== 'object') return base;
       const merged = { ...base, ...raw };
       if (!BOSSES[merged.boss]) merged.boss = 1;
-      merged.wonPhase1 = Boolean(merged.wonPhase1);
-      merged.wonPhase2 = Boolean(merged.wonPhase2);
-      merged.wonBoss2Phase1 = Boolean(merged.wonBoss2Phase1);
-      merged.wonBoss2Phase2 = Boolean(merged.wonBoss2Phase2);
-      merged.sodaRedeemed = Boolean(merged.sodaRedeemed);
-      merged.treatRedeemed = Boolean(merged.treatRedeemed);
-      // Redeemed only makes sense for rewards that have been earned
-      if (!merged.wonPhase1) merged.sodaRedeemed = false;
-      if (!merged.wonPhase2) merged.treatRedeemed = false;
+      normalizeRewardFlags(merged);
       merged.history = Array.isArray(raw.history)
         ? raw.history
             .filter(snap => snap && typeof snap === 'object')
             .map(snap => {
               const s = { ...base, ...snap, history: undefined };
               if (!BOSSES[s.boss]) s.boss = 1;
-              s.wonPhase1 = Boolean(s.wonPhase1);
-              s.wonPhase2 = Boolean(s.wonPhase2);
-              s.wonBoss2Phase1 = Boolean(s.wonBoss2Phase1);
-              s.wonBoss2Phase2 = Boolean(s.wonBoss2Phase2);
-              s.sodaRedeemed = Boolean(s.sodaRedeemed);
-              s.treatRedeemed = Boolean(s.treatRedeemed);
-              if (!s.wonPhase1) s.sodaRedeemed = false;
-              if (!s.wonPhase2) s.treatRedeemed = false;
+              normalizeRewardFlags(s);
               return s;
             })
         : [];
@@ -1769,6 +1773,23 @@
         });
       }
 
+      if (fromVersion < 6) {
+        // v5 -> v6: Separate redeem check-offs for Boss 2's second soda / treat.
+        // Boss 2 wins already tracked via wonBoss2Phase1/2; new redeem flags default false.
+        const ensureBoss2RewardFields = (entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          entry.soda2Redeemed = Boolean(entry.soda2Redeemed) && Boolean(entry.wonBoss2Phase1);
+          entry.treat2Redeemed = Boolean(entry.treat2Redeemed) && Boolean(entry.wonBoss2Phase2);
+        };
+
+        Object.values(profiles).forEach(p => {
+          ensureBoss2RewardFields(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(ensureBoss2RewardFields);
+          }
+        });
+      }
+
       migrated.profiles = profiles;
       migrated.schemaVersion = Math.max(fromVersion, CURRENT_SCHEMA_VERSION);
       return { state: migrated, didMigrate };
@@ -1780,6 +1801,23 @@
     let resetStep = 0;
     let heroPoseTimer = null;
     let bossPoseTimer = null;
+    // Invalidates delayed victory / auto-super callbacks after Undo or stage changes
+    let battleEpoch = 0;
+    let victoryTimer = null;
+    let autoSuperTimer = null;
+
+    function cancelPendingBattleFollowups() {
+      clearTimeout(victoryTimer);
+      clearTimeout(autoSuperTimer);
+      victoryTimer = null;
+      autoSuperTimer = null;
+    }
+
+    function bumpBattleEpoch() {
+      battleEpoch += 1;
+      cancelPendingBattleFollowups();
+      return battleEpoch;
+    }
 
     function loadState() {
       try {
@@ -1807,7 +1845,7 @@
     function getProfile(id = currentHeroId) { return state.profiles[id]; }
     function totalItems(p) { return p.smallCount + p.mediumCount + p.largeCount + p.trashCount; }
 
-    function swigRewardPill(kind, earned, redeemed) {
+    function swigRewardPill(kind, earned, redeemed, labelOverride = null) {
       if (!earned) return '';
       const isTreat = kind === 'treat';
       const cls = [
@@ -1816,7 +1854,7 @@
         redeemed ? 'redeemed' : 'pending-reward'
       ].filter(Boolean).join(' ');
       const img = isTreat ? 'assets/swig-treat.png' : 'assets/swig-soda.png';
-      const label = isTreat ? 'Swig Treat' : 'Swig Soda';
+      const label = labelOverride || (isTreat ? 'Swig Treat' : 'Swig Soda');
       const check = redeemed
         ? '<img class="ui-icon ui-icon-sm" src="assets/icon-check.png" alt="" />'
         : '';
@@ -2319,7 +2357,8 @@
             <div class="reward-pills">
               ${swigRewardPill('soda', p.wonPhase1, p.sodaRedeemed)}
               ${swigRewardPill('treat', p.wonPhase2, p.treatRedeemed)}
-              ${p.wonBoss2Phase2 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />Boxfort KO</span>' : (p.wonBoss2Phase1 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boss 2 P1</span>' : '')}
+              ${swigRewardPill('soda', p.wonBoss2Phase1, p.soda2Redeemed, '2nd Swig Soda')}
+              ${swigRewardPill('treat', p.wonBoss2Phase2, p.treat2Redeemed, '2nd Swig Treat')}
               ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;"><img class="ui-icon ui-icon-sm" src="assets/icon-items.png" alt="" />${totalItems(p)} items</span>` : ''}
             </div>
           </div>
@@ -2334,18 +2373,20 @@
     function clearBattleAnimations() {
       clearTimeout(heroPoseTimer);
       clearTimeout(bossPoseTimer);
+      cancelPendingBattleFollowups();
       const screen = document.getElementById('arena');
       const heroArt = document.getElementById('hero-stage-art');
       const bossArt = document.getElementById('boss-stage-art');
       screen.classList.remove('screen-shake-med', 'screen-shake-big');
       heroArt.classList.remove('anim-kent', 'anim-noah', 'anim-jayne', 'anim-avee', 'super-glow');
-      bossArt.classList.remove('anim-hit', 'phase2-entrance');
+      bossArt.classList.remove('anim-hit', 'phase2-entrance', 'boss-ko');
       document.getElementById('hero-fighter').classList.remove('attacking-front');
       document.getElementById('vfx-layer').innerHTML = '';
     }
 
     function openHeroBattle(heroId) {
       currentHeroId = heroId;
+      bumpBattleEpoch();
       clearBattleAnimations();
 
       // Disable width/height transitions during initial load so switching heroes doesn't animate the HP bar or boss size
@@ -2368,6 +2409,7 @@
 
     function backToSelect() {
       currentHeroId = null;
+      bumpBattleEpoch();
       clearBattleAnimations();
       closeAllModals();
       document.getElementById('battle-screen').style.display = 'none';
@@ -2448,7 +2490,7 @@
           nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Boss 2: Baron Boxfort! (${PHASE1_MAX_HP} HP)</span></button>`;
           document.getElementById('btn-stage-next').addEventListener('click', startBoss2);
         } else if (p.boss === 2 && p.phase === 1) {
-          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Baron Boxfort Phase 2 (+${PHASE2_MAX_HP} HP!)</span></button>`;
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span></button>`;
           document.getElementById('btn-stage-next').addEventListener('click', startPhase2);
         } else {
           nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-trophy.png" alt="" /><span>View Ultimate Victory!</span></button>`;
@@ -2491,9 +2533,11 @@
     function triggerSuperUpgrade(name, bonusDmg) {
       const p = getProfile();
       if (!p || p.bossHp <= 0) return;
+      const epoch = battleEpoch;
       SFX.superCharge();
       showSuperBanner(`<span class="inline-row"><img class="ui-icon" src="assets/icon-bolt.png" alt="" />${name} ACTIVATED!</span>`, `Super-Powered Attack: -${bonusDmg} Bonus HP!`);
       setTimeout(() => {
+        if (epoch !== battleEpoch) return;
         applyDamage(bonusDmg, true);
       }, 360);
     }
@@ -2517,8 +2561,10 @@
       p.bossHp = Math.max(0, p.bossHp - totalDmg);
 
       const delay = playHeroAttackAnimation(currentHeroId, p.boss, p.phase, isHeavy, isCrit, isSuperUpgrade);
+      const epoch = battleEpoch;
 
       setTimeout(() => {
+        if (epoch !== battleEpoch) return;
         if (isSuperUpgrade) {
           spawnPopup(document.getElementById('boss-fighter'), `SUPER! -${totalDmg}`, 'super');
         } else if (isCrit) {
@@ -2535,7 +2581,12 @@
         if (p.boss === 2 && p.phase === 2) p.wonBoss2Phase2 = true;
         saveState();
         renderBattleScreen();
-        setTimeout(() => openVictoryModal(p.phase, p.boss), delay + 1150);
+        clearTimeout(victoryTimer);
+        victoryTimer = setTimeout(() => {
+          victoryTimer = null;
+          if (epoch !== battleEpoch) return;
+          openVictoryModal(p.phase, p.boss);
+        }, delay + 1150);
       } else {
         saveState();
         renderBattleScreen();
@@ -2574,7 +2625,13 @@
         p[autoSuper.key] = true;
         saveState();
         renderBattleScreen();
-        setTimeout(() => triggerSuperUpgrade(autoSuper.name, autoSuper.dmg), 680);
+        const epoch = battleEpoch;
+        clearTimeout(autoSuperTimer);
+        autoSuperTimer = setTimeout(() => {
+          autoSuperTimer = null;
+          if (epoch !== battleEpoch) return;
+          triggerSuperUpgrade(autoSuper.name, autoSuper.dmg);
+        }, 680);
       }
     }
 
@@ -2598,16 +2655,23 @@
       if (!p.history || p.history.length === 0) return;
       const prev = p.history.pop();
       const remainingHistory = p.history;
-      // Keep redeem check-offs outside battle undo so marking a treat redeemed isn't lost by Undo
+      // Keep redeem check-offs outside battle undo so marking a treat redeemed isn't lost by Undo.
+      // Win/completion flags (wonPhase*, wonBoss2*) come from the snapshot and DO revert.
       const redeemKeep = {
         sodaRedeemed: Boolean(p.sodaRedeemed),
-        treatRedeemed: Boolean(p.treatRedeemed)
+        treatRedeemed: Boolean(p.treatRedeemed),
+        soda2Redeemed: Boolean(p.soda2Redeemed),
+        treat2Redeemed: Boolean(p.treat2Redeemed)
       };
+      bumpBattleEpoch();
+      clearBattleAnimations();
       state.profiles[currentHeroId] = normalizeProfile({
         ...prev,
         ...redeemKeep,
         history: remainingHistory
       });
+      // If undo revoked a win, drop that reward's redeem check-off (normalize already does this).
+      // Redeem flags for still-earned rewards stay via redeemKeep.
       SFX.undo();
       saveState();
       closeAllModals();
@@ -2711,6 +2775,7 @@
       const p = getProfile();
       if (!p) return;
       const p2Cfg = getBossPhaseConfig(p.boss, 2);
+      bumpBattleEpoch();
       pushUndoSnapshot(p);
       p.phase = 2;
       p.bossHp = p2Cfg.maxHp;
@@ -2724,6 +2789,7 @@
       const p = getProfile();
       if (!p) return;
       const b2P1 = getBossPhaseConfig(2, 1);
+      bumpBattleEpoch();
       pushUndoSnapshot(p);
       p.boss = 2;
       p.phase = 1;
@@ -2738,7 +2804,10 @@
     function openVictoryModal(phase, bossId = null) {
       const hero = HEROES.find(h => h.id === currentHeroId);
       const p = getProfile();
+      if (!p || !hero) return;
       const activeBoss = bossId || p.boss || 1;
+      // Ignore stale victory timers after Undo restored HP / changed stage
+      if (p.bossHp > 0 || p.boss !== activeBoss || p.phase !== phase) return;
       SFX.victory();
       launchConfetti();
 
@@ -2746,6 +2815,11 @@
       const artRow = document.getElementById('victory-art-row');
       const subtext = document.getElementById('victory-subtext');
       const actions = document.getElementById('victory-actions');
+
+      const undoBtnHtml = `
+          <button class="btn-stitch hud-btn undo-btn" id="btn-vic-undo" style="padding:12px 20px;">
+            <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-5a6 6 0 0 0-6-6H4"/></svg><span>Undo Last Hit</span>
+          </button>`;
 
       if (activeBoss === 1 && phase === 1) {
         headline.className = 'victory-banner-text';
@@ -2762,6 +2836,7 @@
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
           </button>
+          ${undoBtnHtml}
         `;
         document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
       } else if (activeBoss === 1 && phase === 2) {
@@ -2783,36 +2858,39 @@
           <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
             Stay Here
           </button>
+          ${undoBtnHtml}
         `;
         document.getElementById('btn-start-boss2').addEventListener('click', startBoss2);
         document.getElementById('btn-vic-close').addEventListener('click', closeAllModals);
       } else if (activeBoss === 2 && phase === 1) {
         headline.className = 'victory-banner-text';
-        headline.textContent = 'Baron Boxfort Phase 1 Beaten!';
+        headline.textContent = 'You won! You get a 2nd Swig soda!';
         artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
           <img class="victory-boss-ko" src="assets/boss2-phase1-ko.png" alt="Baron Boxfort KO" />
           <img src="${hero.img}" alt="${hero.name}" />
         `;
-        subtext.textContent = `Awesome work, ${hero.name}! Baron Boxfort is powering up into MEGA BARON BOXFORT for Phase 2 (+${PHASE2_MAX_HP} HP)!`;
+        subtext.textContent = `Awesome work, ${hero.name}! Ready to face MEGA BARON BOXFORT in Phase 2 (+${PHASE2_MAX_HP} HP) to earn a 2nd Swig treat too?`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
-            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP!)</span>
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span>
           </button>
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
           </button>
+          ${undoBtnHtml}
         `;
         document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
       } else {
         headline.className = 'victory-banner-text ultimate';
-        headline.textContent = 'ULTIMATE CHAMPION! Both Bosses Defeated!';
+        headline.textContent = 'ULTIMATE CHAMPION! 2nd Soda + Treat!';
         artRow.innerHTML = `
           <img src="assets/swig-soda.png" alt="Swig Soda" />
           <img src="assets/swig-treat.png" alt="Swig Treat" />
           <img class="victory-boss-ko" src="assets/boss2-phase2-ko.png" alt="Baron Boxfort Defeated" />
           <img src="${hero.img}" alt="${hero.name}" />
         `;
-        subtext.textContent = `${hero.name} crushed BOTH the Lord of Clutter AND Baron Boxfort across all 4 phases!`;
+        subtext.textContent = `${hero.name} crushed BOTH the Lord of Clutter AND Baron Boxfort across all 4 phases. That's 2 Swig sodas and 2 Swig treats!`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 26px; font-size:1.05rem;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
@@ -2820,11 +2898,13 @@
           <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
             Stay Here
           </button>
+          ${undoBtnHtml}
         `;
         document.getElementById('btn-vic-close').addEventListener('click', closeAllModals);
       }
 
       document.getElementById('btn-vic-home').addEventListener('click', backToSelect);
+      document.getElementById('btn-vic-undo').addEventListener('click', handleUndo);
       document.getElementById('victory-modal').classList.add('open');
     }
 
@@ -2863,12 +2943,19 @@
     }
 
     /* ==================== REWARDS TRACKING ==================== */
-    function rewardRowHtml(heroId, kind, earned, redeemed) {
+    const REWARD_SLOTS = {
+      sodaRedeemed:  { kind: 'soda',  label: 'Swig Soda',      earnedKey: 'wonPhase1' },
+      treatRedeemed: { kind: 'treat', label: 'Swig Treat',     earnedKey: 'wonPhase2' },
+      soda2Redeemed: { kind: 'soda',  label: '2nd Swig Soda',  earnedKey: 'wonBoss2Phase1' },
+      treat2Redeemed:{ kind: 'treat', label: '2nd Swig Treat', earnedKey: 'wonBoss2Phase2' }
+    };
+
+    function rewardRowHtml(heroId, field, earned, redeemed) {
       if (!earned) return '';
-      const isTreat = kind === 'treat';
-      const label = isTreat ? 'Swig Treat' : 'Swig Soda';
+      const slot = REWARD_SLOTS[field];
+      if (!slot) return '';
+      const isTreat = slot.kind === 'treat';
       const img = isTreat ? 'assets/swig-treat.png' : 'assets/swig-soda.png';
-      const field = isTreat ? 'treatRedeemed' : 'sodaRedeemed';
       const btnLabel = redeemed ? 'Redeemed' : 'Mark Redeemed';
       const btnCls = redeemed ? 'btn-stitch reward-toggle-btn is-redeemed' : 'btn-stitch reward-toggle-btn';
       const labelCls = redeemed ? 'reward-row-label redeemed-label' : 'reward-row-label';
@@ -2877,7 +2964,7 @@
         : '';
       return `
         <div class="reward-row">
-          <span class="${labelCls}">${check}<img class="ui-icon ui-icon-sm" src="${img}" alt="" />${label}</span>
+          <span class="${labelCls}">${check}<img class="ui-icon ui-icon-sm" src="${img}" alt="" />${slot.label}</span>
           <button class="${btnCls}" data-hero="${heroId}" data-field="${field}" data-redeemed="${redeemed ? '1' : '0'}">
             ${btnLabel}
           </button>
@@ -2891,8 +2978,10 @@
       list.innerHTML = HEROES.map(hero => {
         const p = state.profiles[hero.id] || defaultProfile();
         const rows = [
-          rewardRowHtml(hero.id, 'soda', p.wonPhase1, p.sodaRedeemed),
-          rewardRowHtml(hero.id, 'treat', p.wonPhase2, p.treatRedeemed)
+          rewardRowHtml(hero.id, 'sodaRedeemed', p.wonPhase1, p.sodaRedeemed),
+          rewardRowHtml(hero.id, 'treatRedeemed', p.wonPhase2, p.treatRedeemed),
+          rewardRowHtml(hero.id, 'soda2Redeemed', p.wonBoss2Phase1, p.soda2Redeemed),
+          rewardRowHtml(hero.id, 'treat2Redeemed', p.wonBoss2Phase2, p.treat2Redeemed)
         ].join('');
         if (!rows) {
           return `
@@ -2913,25 +3002,25 @@
 
       if (!anyEarned) {
         list.insertAdjacentHTML('afterbegin',
-          '<p class="reward-empty">Win Boss 1 Phase 1 for a Swig soda, and Phase 2 for a Swig treat.</p>');
+          '<p class="reward-empty">Boss 1 and Boss 2 each award a Swig soda (phase 1) and a Swig treat (phase 2).</p>');
       }
 
       list.querySelectorAll('[data-field]').forEach(btn => {
         btn.addEventListener('click', () => {
           const heroId = btn.dataset.hero;
           const field = btn.dataset.field;
+          const slot = REWARD_SLOTS[field];
           const p = state.profiles[heroId];
-          if (!p) return;
-          if (field === 'sodaRedeemed' && !p.wonPhase1) return;
-          if (field === 'treatRedeemed' && !p.wonPhase2) return;
+          if (!p || !slot) return;
+          if (!p[slot.earnedKey]) return;
           p[field] = !p[field];
           saveState();
           renderRewardsModal();
           renderSelectScreen();
-          const label = field === 'sodaRedeemed' ? 'Swig soda' : 'Swig treat';
+          const label = slot.label;
           showToast(
             p[field] ? `${HEROES.find(h => h.id === heroId).name}: ${label} redeemed!` : `${HEROES.find(h => h.id === heroId).name}: ${label} marked unredeemed`,
-            p[field] ? 'assets/icon-check.png' : (field === 'sodaRedeemed' ? 'assets/swig-soda.png' : 'assets/swig-treat.png')
+            p[field] ? 'assets/icon-check.png' : (slot.kind === 'soda' ? 'assets/swig-soda.png' : 'assets/swig-treat.png')
           );
         });
       });
