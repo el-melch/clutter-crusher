@@ -261,6 +261,7 @@
     }
     .pill.treat { background: #ffd1e3; }
     .pill.boss2-trophy { background: #e8d4ff; }
+    .pill.boss3-trophy { background: #d4f0ff; }
     .pill.redeemed {
       background: #d9efc8;
       opacity: 0.88;
@@ -457,27 +458,43 @@
     .boss-hp-card { padding: 10px 16px; }
     .boss-hp-top {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
       margin-bottom: 6px;
       font-weight: 700;
     }
     .boss-name-label {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
+      line-height: 1.2;
+      min-width: 0;
+    }
+    .boss-hp-meta {
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
     }
     .phase-chip {
       font-size: 0.78rem;
-      padding: 2px 9px;
+      line-height: 1.25;
+      padding: 3px 10px;
       border-radius: 99px;
       border: 2px solid var(--dark-wood);
       background: #ffd15c;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
     .phase-chip.p2 {
       background: #ff7eb3;
       color: #fff;
+    }
+    .boss-status-hint {
+      font-size: 0.85rem;
+      color: #8b5e3c;
+      line-height: 1.2;
+      margin-left: auto;
     }
     .hp-bar-outer {
       height: 24px;
@@ -1331,11 +1348,11 @@
       <div class="boss-hp-wrap">
         <div class="stitched-panel boss-hp-card">
           <div class="boss-hp-top">
-            <div class="boss-name-label">
-              <span id="boss-name-text">LORD OF CLUTTER</span>
+            <div class="boss-name-label" id="boss-name-text">LORD OF CLUTTER</div>
+            <div class="boss-hp-meta">
               <span class="phase-chip" id="phase-chip">PHASE 1</span>
+              <span class="boss-status-hint" id="boss-status-hint">Prize: Swig Soda!</span>
             </div>
-            <span id="boss-status-hint" style="font-size:0.85rem; color:#8b5e3c;">Prize: Swig Soda!</span>
           </div>
           <div class="hp-bar-outer">
             <div class="hp-bar-inner" id="boss-hp-fill" style="width:100%"></div>
@@ -1559,6 +1576,45 @@
             }
           }
         }
+      },
+      3: {
+        id: 3,
+        name: 'The Floor-drobe Golem',
+        upperName: 'THE FLOOR-DROBE GOLEM',
+        phases: {
+          1: {
+            maxHp: PHASE1_MAX_HP,
+            tagName: 'Floor-drobe Golem',
+            koTagName: 'Floor-drobe Golem (KO!)',
+            bannerText: 'BOSS 3: FLOOR-DROBE GOLEM!',
+            statusHint: 'Prize: 3rd Swig Soda!',
+            idle: 'assets/boss3-phase1.png',
+            hurt: 'assets/boss3-phase1-hurt.png',
+            ko: 'assets/boss3-phase1-ko.png',
+            poseStyle: {
+              idle: { scale: 1.40, offsetY: '3.0%' },
+              hurt: { scale: 1.32, offsetY: '3.4%' },
+              ko:   { scale: 1.62, offsetY: '5.0%' }
+            }
+          },
+          2: {
+            maxHp: PHASE2_MAX_HP,
+            tagName: 'MEGA SOCK-SWARM HYDRA',
+            koTagName: 'Mega Sock-Swarm Hydra (KO!)',
+            bannerText: 'BOSS 3 • PHASE 2!',
+            statusHint: 'Bonus Prize: 3rd Swig Treat!',
+            crownedName: 'Crowned Mega Sock-Swarm Hydra',
+            toastText: `MEGA SOCK-SWARM HYDRA APPEARED! Beat ${PHASE2_MAX_HP} HP for a 3rd Swig Treat!`,
+            idle: 'assets/boss3-phase2.png',
+            hurt: 'assets/boss3-phase2-hurt.png',
+            ko: 'assets/boss3-phase2-ko.png',
+            poseStyle: {
+              idle: { scale: 1.68, offsetY: '3.6%' },
+              hurt: { scale: 1.64, offsetY: '2.4%' },
+              ko:   { scale: 1.72, offsetY: '2.0%' }
+            }
+          }
+        }
       }
     };
 
@@ -1599,15 +1655,18 @@
       im.onload = () => loadedOptionalSprites.add(src);
       im.src = src;
     });
-    // Preload Boss 2 idle frames so transitioning from Boss 1 -> Boss 2 is instant
-    [BOSSES[2].phases[1].idle, BOSSES[2].phases[2].idle].forEach(src => {
+    // Preload later-boss idle frames so boss transitions are instant
+    [
+      BOSSES[2].phases[1].idle, BOSSES[2].phases[2].idle,
+      BOSSES[3].phases[1].idle, BOSSES[3].phases[2].idle
+    ].forEach(src => {
       const im = new Image();
       im.src = src;
     });
 
     /* ==================== STATE & AUTO-SAVE ==================== */
     const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
-    const CURRENT_SCHEMA_VERSION = 6;
+    const CURRENT_SCHEMA_VERSION = 7;
 
     function defaultProfile() {
       return {
@@ -1626,10 +1685,14 @@
         wonPhase2: false,
         wonBoss2Phase1: false,
         wonBoss2Phase2: false,
+        wonBoss3Phase1: false,
+        wonBoss3Phase2: false,
         sodaRedeemed: false,
         treatRedeemed: false,
         soda2Redeemed: false,
         treat2Redeemed: false,
+        soda3Redeemed: false,
+        treat3Redeemed: false,
         history: []
       };
     }
@@ -1640,15 +1703,21 @@
       entry.wonPhase2 = Boolean(entry.wonPhase2);
       entry.wonBoss2Phase1 = Boolean(entry.wonBoss2Phase1);
       entry.wonBoss2Phase2 = Boolean(entry.wonBoss2Phase2);
+      entry.wonBoss3Phase1 = Boolean(entry.wonBoss3Phase1);
+      entry.wonBoss3Phase2 = Boolean(entry.wonBoss3Phase2);
       entry.sodaRedeemed = Boolean(entry.sodaRedeemed);
       entry.treatRedeemed = Boolean(entry.treatRedeemed);
       entry.soda2Redeemed = Boolean(entry.soda2Redeemed);
       entry.treat2Redeemed = Boolean(entry.treat2Redeemed);
+      entry.soda3Redeemed = Boolean(entry.soda3Redeemed);
+      entry.treat3Redeemed = Boolean(entry.treat3Redeemed);
       // Redeemed only makes sense for rewards that have been earned
       if (!entry.wonPhase1) entry.sodaRedeemed = false;
       if (!entry.wonPhase2) entry.treatRedeemed = false;
       if (!entry.wonBoss2Phase1) entry.soda2Redeemed = false;
       if (!entry.wonBoss2Phase2) entry.treat2Redeemed = false;
+      if (!entry.wonBoss3Phase1) entry.soda3Redeemed = false;
+      if (!entry.wonBoss3Phase2) entry.treat3Redeemed = false;
     }
 
     function normalizeProfile(raw) {
@@ -1786,6 +1855,26 @@
           ensureBoss2RewardFields(p);
           if (Array.isArray(p.history)) {
             p.history.forEach(ensureBoss2RewardFields);
+          }
+        });
+      }
+
+      if (fromVersion < 7) {
+        // v6 -> v7: Boss 3 (The Floor-drobe Golem) + 3rd soda/treat redeem check-offs.
+        // Keep all existing players on their current boss/HP/phase; new win/redeem flags default false.
+        const ensureBoss3Fields = (entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          if (!BOSSES[entry.boss]) entry.boss = 1;
+          entry.wonBoss3Phase1 = Boolean(entry.wonBoss3Phase1);
+          entry.wonBoss3Phase2 = Boolean(entry.wonBoss3Phase2);
+          entry.soda3Redeemed = Boolean(entry.soda3Redeemed) && Boolean(entry.wonBoss3Phase1);
+          entry.treat3Redeemed = Boolean(entry.treat3Redeemed) && Boolean(entry.wonBoss3Phase2);
+        };
+
+        Object.values(profiles).forEach(p => {
+          ensureBoss3Fields(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(ensureBoss3Fields);
           }
         });
       }
@@ -2328,8 +2417,12 @@
         const pct = Math.max(0, Math.min(100, (p.bossHp / maxHp) * 100));
 
         let statusText = `Boss ${p.boss} • Phase ${p.phase} • ${p.bossHp}/${maxHp} HP`;
-        if (p.wonBoss2Phase2) {
+        if (p.wonBoss3Phase2) {
           statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />All Bosses Beaten!</span>';
+        } else if (p.boss === 3 && p.wonBoss3Phase1 && p.phase === 1) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Floor-drobe P1 Won! Ready for P2</span>';
+        } else if (p.boss === 2 && p.wonBoss2Phase2) {
+          statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boss 2 Won! Ready for Boss 3</span>';
         } else if (p.boss === 2 && p.wonBoss2Phase1 && p.phase === 1) {
           statusText = '<span class="inline-row"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boxfort P1 Won! Ready for P2</span>';
         } else if (p.boss === 1 && p.wonPhase2) {
@@ -2359,6 +2452,8 @@
               ${swigRewardPill('treat', p.wonPhase2, p.treatRedeemed)}
               ${swigRewardPill('soda', p.wonBoss2Phase1, p.soda2Redeemed, '2nd Swig Soda')}
               ${swigRewardPill('treat', p.wonBoss2Phase2, p.treat2Redeemed, '2nd Swig Treat')}
+              ${swigRewardPill('soda', p.wonBoss3Phase1, p.soda3Redeemed, '3rd Swig Soda')}
+              ${swigRewardPill('treat', p.wonBoss3Phase2, p.treat3Redeemed, '3rd Swig Treat')}
               ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;"><img class="ui-icon ui-icon-sm" src="assets/icon-items.png" alt="" />${totalItems(p)} items</span>` : ''}
             </div>
           </div>
@@ -2429,7 +2524,9 @@
       banner.textContent = phaseCfg.bannerText;
       banner.classList.toggle('phase2', p.phase === 2);
 
-      document.getElementById('boss-name-text').textContent = bossCfg.upperName;
+      // Prefer phase tag so Phase 2 mega forms (e.g. Mega Sock-Swarm Hydra) match the fighter tag.
+      document.getElementById('boss-name-text').textContent =
+        (phaseCfg.tagName || bossCfg.name || bossCfg.upperName).toUpperCase();
 
       const phaseChip = document.getElementById('phase-chip');
       phaseChip.textContent = `PHASE ${p.phase}`;
@@ -2492,9 +2589,15 @@
         } else if (p.boss === 2 && p.phase === 1) {
           nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span></button>`;
           document.getElementById('btn-stage-next').addEventListener('click', startPhase2);
+        } else if (p.boss === 2 && p.phase === 2) {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Boss 3: Floor-drobe Golem! (${PHASE1_MAX_HP} HP)</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', startBoss3);
+        } else if (p.boss === 3 && p.phase === 1) {
+          nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span></button>`;
+          document.getElementById('btn-stage-next').addEventListener('click', startPhase2);
         } else {
           nextStageWrap.innerHTML = `<button class="btn-stitch next-stage-btn" id="btn-stage-next"><img class="ui-icon" src="assets/icon-trophy.png" alt="" /><span>View Ultimate Victory!</span></button>`;
-          document.getElementById('btn-stage-next').addEventListener('click', () => openVictoryModal(2, 2));
+          document.getElementById('btn-stage-next').addEventListener('click', () => openVictoryModal(2, 3));
         }
       } else {
         nextStageWrap.classList.remove('show');
@@ -2579,6 +2682,8 @@
         if (p.boss === 1 && p.phase === 2) p.wonPhase2 = true;
         if (p.boss === 2 && p.phase === 1) p.wonBoss2Phase1 = true;
         if (p.boss === 2 && p.phase === 2) p.wonBoss2Phase2 = true;
+        if (p.boss === 3 && p.phase === 1) p.wonBoss3Phase1 = true;
+        if (p.boss === 3 && p.phase === 2) p.wonBoss3Phase2 = true;
         saveState();
         renderBattleScreen();
         clearTimeout(victoryTimer);
@@ -2656,12 +2761,14 @@
       const prev = p.history.pop();
       const remainingHistory = p.history;
       // Keep redeem check-offs outside battle undo so marking a treat redeemed isn't lost by Undo.
-      // Win/completion flags (wonPhase*, wonBoss2*) come from the snapshot and DO revert.
+      // Win/completion flags (wonPhase*, wonBoss2*, wonBoss3*) come from the snapshot and DO revert.
       const redeemKeep = {
         sodaRedeemed: Boolean(p.sodaRedeemed),
         treatRedeemed: Boolean(p.treatRedeemed),
         soda2Redeemed: Boolean(p.soda2Redeemed),
-        treat2Redeemed: Boolean(p.treat2Redeemed)
+        treat2Redeemed: Boolean(p.treat2Redeemed),
+        soda3Redeemed: Boolean(p.soda3Redeemed),
+        treat3Redeemed: Boolean(p.treat3Redeemed)
       };
       bumpBattleEpoch();
       clearBattleAnimations();
@@ -2800,6 +2907,21 @@
       playBossEntranceTransform(`BARON BOXFORT APPEARED! Boss 2 begins (${b2P1.maxHp} HP)!`);
     }
 
+    function startBoss3() {
+      const p = getProfile();
+      if (!p) return;
+      const b3P1 = getBossPhaseConfig(3, 1);
+      bumpBattleEpoch();
+      pushUndoSnapshot(p);
+      p.boss = 3;
+      p.phase = 1;
+      p.bossHp = b3P1.maxHp;
+      saveState();
+      closeAllModals();
+      renderBattleScreen();
+      playBossEntranceTransform(`THE FLOOR-DROBE GOLEM APPEARED! Boss 3 begins (${b3P1.maxHp} HP)!`);
+    }
+
     /* ==================== VICTORY MODAL ==================== */
     function openVictoryModal(phase, bossId = null) {
       const hero = HEROES.find(h => h.id === currentHeroId);
@@ -2881,16 +3003,59 @@
           ${undoBtnHtml}
         `;
         document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
-      } else {
+      } else if (activeBoss === 2 && phase === 2) {
         headline.className = 'victory-banner-text ultimate';
-        headline.textContent = 'ULTIMATE CHAMPION! 2nd Soda + Treat!';
+        headline.textContent = 'BOSS 2 DEFEATED! 2nd Soda + Treat!';
         artRow.innerHTML = `
           <img src="assets/swig-soda.png" alt="Swig Soda" />
           <img src="assets/swig-treat.png" alt="Swig Treat" />
           <img class="victory-boss-ko" src="assets/boss2-phase2-ko.png" alt="Baron Boxfort Defeated" />
           <img src="${hero.img}" alt="${hero.name}" />
         `;
-        subtext.textContent = `${hero.name} crushed BOTH the Lord of Clutter AND Baron Boxfort across all 4 phases. That's 2 Swig sodas and 2 Swig treats!`;
+        subtext.textContent = `${hero.name} crushed BOTH phases of Baron Boxfort and earned a 2nd Swig soda AND treat! Ready to challenge Boss 3: The Floor-drobe Golem (${PHASE1_MAX_HP} HP)?`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-start-boss3" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Boss 3: Floor-drobe Golem! (${PHASE1_MAX_HP} HP)</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-close" style="padding:12px 20px;">
+            Stay Here
+          </button>
+          ${undoBtnHtml}
+        `;
+        document.getElementById('btn-start-boss3').addEventListener('click', startBoss3);
+        document.getElementById('btn-vic-close').addEventListener('click', closeAllModals);
+      } else if (activeBoss === 3 && phase === 1) {
+        headline.className = 'victory-banner-text';
+        headline.textContent = 'You won! You get a 3rd Swig soda!';
+        artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
+          <img class="victory-boss-ko" src="assets/boss3-phase1-ko.png" alt="Floor-drobe Golem KO" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `Awesome work, ${hero.name}! Ready to face MEGA SOCK-SWARM HYDRA in Phase 2 (+${PHASE2_MAX_HP} HP) to earn a 3rd Swig treat too?`;
+        actions.innerHTML = `
+          <button class="btn-stitch hud-btn" id="btn-start-p2" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 22px; font-size:1.05rem;">
+            <img class="ui-icon" src="assets/icon-crown.png" alt="" /><span>Battle Phase 2 (+${PHASE2_MAX_HP} HP for a Treat!)</span>
+          </button>
+          <button class="btn-stitch hud-btn" id="btn-vic-home" style="padding:12px 20px;">
+            <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
+          </button>
+          ${undoBtnHtml}
+        `;
+        document.getElementById('btn-start-p2').addEventListener('click', startPhase2);
+      } else {
+        headline.className = 'victory-banner-text ultimate';
+        headline.textContent = 'ULTIMATE CHAMPION! 3 Sodas + 3 Treats!';
+        artRow.innerHTML = `
+          <img src="assets/swig-soda.png" alt="Swig Soda" />
+          <img src="assets/swig-treat.png" alt="Swig Treat" />
+          <img class="victory-boss-ko" src="assets/boss3-phase2-ko.png" alt="Mega Sock-Swarm Hydra Defeated" />
+          <img src="${hero.img}" alt="${hero.name}" />
+        `;
+        subtext.textContent = `${hero.name} crushed the Lord of Clutter, Baron Boxfort, AND The Floor-drobe Golem across all 6 phases. That's 3 Swig sodas and 3 Swig treats!`;
         actions.innerHTML = `
           <button class="btn-stitch hud-btn" id="btn-vic-home" style="background:linear-gradient(180deg,#ffd15c,#f0a726); padding:12px 26px; font-size:1.05rem;">
             <img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Back to Heroes</span>
@@ -2947,7 +3112,9 @@
       sodaRedeemed:  { kind: 'soda',  label: 'Swig Soda',      earnedKey: 'wonPhase1' },
       treatRedeemed: { kind: 'treat', label: 'Swig Treat',     earnedKey: 'wonPhase2' },
       soda2Redeemed: { kind: 'soda',  label: '2nd Swig Soda',  earnedKey: 'wonBoss2Phase1' },
-      treat2Redeemed:{ kind: 'treat', label: '2nd Swig Treat', earnedKey: 'wonBoss2Phase2' }
+      treat2Redeemed:{ kind: 'treat', label: '2nd Swig Treat', earnedKey: 'wonBoss2Phase2' },
+      soda3Redeemed: { kind: 'soda',  label: '3rd Swig Soda',  earnedKey: 'wonBoss3Phase1' },
+      treat3Redeemed:{ kind: 'treat', label: '3rd Swig Treat', earnedKey: 'wonBoss3Phase2' }
     };
 
     function rewardRowHtml(heroId, field, earned, redeemed) {
@@ -2981,7 +3148,9 @@
           rewardRowHtml(hero.id, 'sodaRedeemed', p.wonPhase1, p.sodaRedeemed),
           rewardRowHtml(hero.id, 'treatRedeemed', p.wonPhase2, p.treatRedeemed),
           rewardRowHtml(hero.id, 'soda2Redeemed', p.wonBoss2Phase1, p.soda2Redeemed),
-          rewardRowHtml(hero.id, 'treat2Redeemed', p.wonBoss2Phase2, p.treat2Redeemed)
+          rewardRowHtml(hero.id, 'treat2Redeemed', p.wonBoss2Phase2, p.treat2Redeemed),
+          rewardRowHtml(hero.id, 'soda3Redeemed', p.wonBoss3Phase1, p.soda3Redeemed),
+          rewardRowHtml(hero.id, 'treat3Redeemed', p.wonBoss3Phase2, p.treat3Redeemed)
         ].join('');
         if (!rows) {
           return `
@@ -3002,7 +3171,7 @@
 
       if (!anyEarned) {
         list.insertAdjacentHTML('afterbegin',
-          '<p class="reward-empty">Boss 1 and Boss 2 each award a Swig soda (phase 1) and a Swig treat (phase 2).</p>');
+          '<p class="reward-empty">Bosses 1–3 each award a Swig soda (phase 1) and a Swig treat (phase 2).</p>');
       }
 
       list.querySelectorAll('[data-field]').forEach(btn => {
