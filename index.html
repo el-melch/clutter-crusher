@@ -261,6 +261,15 @@
     }
     .pill.treat { background: #ffd1e3; }
     .pill.boss2-trophy { background: #e8d4ff; }
+    .pill.redeemed {
+      background: #d9efc8;
+      opacity: 0.88;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
+    .pill.pending-reward {
+      box-shadow: 0 0 0 2px #f0a726;
+    }
 
     .select-btn {
       background: linear-gradient(180deg, #ffd15c, #f0a726);
@@ -1059,14 +1068,101 @@
       top: max(14px, calc(env(safe-area-inset-top) + 8px));
       right: max(16px, env(safe-area-inset-right));
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
       z-index: 6;
+      max-width: min(100%, 420px);
     }
     .parent-mini-btn {
       background: rgba(255, 248, 235, 0.92);
       color: var(--dark-wood);
       padding: 6px 12px;
       font-size: 0.85rem;
+    }
+
+    .reward-hero-block {
+      background: #fff;
+      border: 3px solid var(--dark-wood);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .reward-hero-block h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .reward-hero-block h3 img.hero-thumb {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+    .reward-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 0;
+      border-top: 2px dashed #e2d1b5;
+    }
+    .reward-row:first-of-type { border-top: none; padding-top: 0; }
+    .reward-row-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .reward-row-label.redeemed-label {
+      text-decoration: line-through;
+      opacity: 0.75;
+    }
+    .reward-toggle-btn {
+      background: linear-gradient(180deg, #ffcf4d, #f09c1f);
+      color: var(--dark-wood);
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .reward-toggle-btn.is-redeemed {
+      background: #d9efc8;
+    }
+    .reward-empty {
+      margin: 12px 0;
+      font-size: 0.95rem;
+      color: #7c553a;
+      font-weight: 600;
+    }
+    .backup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 8px;
+      text-align: left;
+    }
+    .backup-actions p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #6b4b35;
+      font-weight: 600;
+    }
+    .backup-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .backup-btn-row .btn-stitch {
+      background: linear-gradient(180deg, #ffd15c, #f0a726);
+      color: var(--dark-wood);
+      padding: 10px 16px;
+      font-size: 0.95rem;
+    }
+    .backup-btn-row .btn-stitch.import-btn {
+      background: linear-gradient(180deg, #8ed67e, #63b254);
     }
 
     #pin-overlay {
@@ -1190,6 +1286,8 @@
   <div class="app-shell">
     <section id="select-screen">
       <div class="select-parent-bar">
+        <button class="btn-stitch parent-mini-btn" id="btn-rewards" title="Track and redeem Swig rewards"><img class="ui-icon" src="assets/swig-treat.png" alt="" /><span>Rewards</span></button>
+        <button class="btn-stitch parent-mini-btn" id="btn-backup" title="Backup or restore progress"><img class="ui-icon" src="assets/icon-items.png" alt="" /><span>Backup</span></button>
         <button class="btn-stitch parent-mini-btn" id="btn-change-pin" title="Change Parent PIN"><img class="ui-icon" src="assets/icon-key.png" alt="" /><span>PIN</span></button>
         <button class="btn-stitch parent-mini-btn" id="btn-lock-app" title="Lock Game"><img class="ui-icon" src="assets/icon-lock.png" alt="" /><span>Lock</span></button>
       </div>
@@ -1339,6 +1437,36 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="rewards-modal">
+    <div class="stitched-panel modal-box">
+      <h2><img class="ui-icon" src="assets/swig-soda.png" alt="" /><span>Swig Rewards</span></h2>
+      <p style="margin:0; font-size:0.9rem; color:#7c553a;">Check off sodas and treats when they are redeemed.</p>
+      <div id="rewards-list" style="margin-top:12px;"></div>
+      <div class="modal-actions">
+        <button class="btn-stitch hud-btn" id="close-rewards" style="background:#ffe066; padding:10px 26px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="backup-modal">
+    <div class="stitched-panel modal-box" style="max-width:460px;">
+      <h2><img class="ui-icon" src="assets/icon-home.png" alt="" /><span>Backup Progress</span></h2>
+      <p style="margin:0; font-size:0.9rem; color:#7c553a;">Save a local file so progress can be restored if the browser clears its cache.</p>
+      <div class="backup-actions">
+        <p>Export downloads a JSON backup of all hero progress, rewards, and redeem check-offs.</p>
+        <div class="backup-btn-row">
+          <button class="btn-stitch" id="btn-export-backup"><img class="ui-icon" src="assets/icon-check.png" alt="" /><span>Export Backup</span></button>
+          <button class="btn-stitch import-btn" id="btn-import-backup"><img class="ui-icon" src="assets/icon-items.png" alt="" /><span>Import Backup</span></button>
+        </div>
+        <p id="backup-status" style="color:#9e6b43;"></p>
+      </div>
+      <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none;" />
+      <div class="modal-actions">
+        <button class="btn-stitch hud-btn" id="close-backup" style="background:#ffe066; padding:10px 26px;">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     /* ==================== HERO ROSTER & 2-FRAME SPRITES ==================== */
     const HEROES = [
@@ -1479,7 +1607,7 @@
 
     /* ==================== STATE & AUTO-SAVE ==================== */
     const STORAGE_KEY = 'lord_of_clutter_rpg_v2';
-    const CURRENT_SCHEMA_VERSION = 4;
+    const CURRENT_SCHEMA_VERSION = 5;
 
     function defaultProfile() {
       return {
@@ -1498,6 +1626,8 @@
         wonPhase2: false,
         wonBoss2Phase1: false,
         wonBoss2Phase2: false,
+        sodaRedeemed: false,
+        treatRedeemed: false,
         history: []
       };
     }
@@ -1507,12 +1637,29 @@
       if (!raw || typeof raw !== 'object') return base;
       const merged = { ...base, ...raw };
       if (!BOSSES[merged.boss]) merged.boss = 1;
+      merged.wonPhase1 = Boolean(merged.wonPhase1);
+      merged.wonPhase2 = Boolean(merged.wonPhase2);
+      merged.wonBoss2Phase1 = Boolean(merged.wonBoss2Phase1);
+      merged.wonBoss2Phase2 = Boolean(merged.wonBoss2Phase2);
+      merged.sodaRedeemed = Boolean(merged.sodaRedeemed);
+      merged.treatRedeemed = Boolean(merged.treatRedeemed);
+      // Redeemed only makes sense for rewards that have been earned
+      if (!merged.wonPhase1) merged.sodaRedeemed = false;
+      if (!merged.wonPhase2) merged.treatRedeemed = false;
       merged.history = Array.isArray(raw.history)
         ? raw.history
             .filter(snap => snap && typeof snap === 'object')
             .map(snap => {
               const s = { ...base, ...snap, history: undefined };
               if (!BOSSES[s.boss]) s.boss = 1;
+              s.wonPhase1 = Boolean(s.wonPhase1);
+              s.wonPhase2 = Boolean(s.wonPhase2);
+              s.wonBoss2Phase1 = Boolean(s.wonBoss2Phase1);
+              s.wonBoss2Phase2 = Boolean(s.wonBoss2Phase2);
+              s.sodaRedeemed = Boolean(s.sodaRedeemed);
+              s.treatRedeemed = Boolean(s.treatRedeemed);
+              if (!s.wonPhase1) s.sodaRedeemed = false;
+              if (!s.wonPhase2) s.treatRedeemed = false;
               return s;
             })
         : [];
@@ -1605,6 +1752,23 @@
         });
       }
 
+      if (fromVersion < 5) {
+        // v4 -> v5: Track whether earned Swig soda / treat rewards have been redeemed.
+        // Existing wins stay earned; redeem check-offs default to false.
+        const ensureRewardFields = (entry) => {
+          if (!entry || typeof entry !== 'object') return;
+          entry.sodaRedeemed = Boolean(entry.sodaRedeemed) && Boolean(entry.wonPhase1);
+          entry.treatRedeemed = Boolean(entry.treatRedeemed) && Boolean(entry.wonPhase2);
+        };
+
+        Object.values(profiles).forEach(p => {
+          ensureRewardFields(p);
+          if (Array.isArray(p.history)) {
+            p.history.forEach(ensureRewardFields);
+          }
+        });
+      }
+
       migrated.profiles = profiles;
       migrated.schemaVersion = Math.max(fromVersion, CURRENT_SCHEMA_VERSION);
       return { state: migrated, didMigrate };
@@ -1642,6 +1806,22 @@
 
     function getProfile(id = currentHeroId) { return state.profiles[id]; }
     function totalItems(p) { return p.smallCount + p.mediumCount + p.largeCount + p.trashCount; }
+
+    function swigRewardPill(kind, earned, redeemed) {
+      if (!earned) return '';
+      const isTreat = kind === 'treat';
+      const cls = [
+        'pill',
+        isTreat ? 'treat' : '',
+        redeemed ? 'redeemed' : 'pending-reward'
+      ].filter(Boolean).join(' ');
+      const img = isTreat ? 'assets/swig-treat.png' : 'assets/swig-soda.png';
+      const label = isTreat ? 'Swig Treat' : 'Swig Soda';
+      const check = redeemed
+        ? '<img class="ui-icon ui-icon-sm" src="assets/icon-check.png" alt="" />'
+        : '';
+      return `<span class="${cls}">${check}<img class="ui-icon ui-icon-sm" src="${img}" alt="" />${label}</span>`;
+    }
 
     function pushUndoSnapshot(p) {
       const snap = { ...p, history: undefined };
@@ -2137,8 +2317,8 @@
               <div class="mini-bar-fill ${p.phase === 2 ? 'phase2' : ''}" style="width:${pct}%"></div>
             </div>
             <div class="reward-pills">
-              ${p.wonPhase1 ? '<span class="pill"><img class="ui-icon ui-icon-sm" src="assets/swig-soda.png" alt="" />Swig Soda</span>' : ''}
-              ${p.wonPhase2 ? '<span class="pill treat"><img class="ui-icon ui-icon-sm" src="assets/swig-treat.png" alt="" />Swig Treat</span>' : ''}
+              ${swigRewardPill('soda', p.wonPhase1, p.sodaRedeemed)}
+              ${swigRewardPill('treat', p.wonPhase2, p.treatRedeemed)}
               ${p.wonBoss2Phase2 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-trophy.png" alt="" />Boxfort KO</span>' : (p.wonBoss2Phase1 ? '<span class="pill boss2-trophy"><img class="ui-icon ui-icon-sm" src="assets/icon-crown.png" alt="" />Boss 2 P1</span>' : '')}
               ${!p.wonPhase1 ? `<span class="pill" style="background:#efe6d5;"><img class="ui-icon ui-icon-sm" src="assets/icon-items.png" alt="" />${totalItems(p)} items</span>` : ''}
             </div>
@@ -2418,7 +2598,16 @@
       if (!p.history || p.history.length === 0) return;
       const prev = p.history.pop();
       const remainingHistory = p.history;
-      state.profiles[currentHeroId] = { ...defaultProfile(), ...prev, history: remainingHistory };
+      // Keep redeem check-offs outside battle undo so marking a treat redeemed isn't lost by Undo
+      const redeemKeep = {
+        sodaRedeemed: Boolean(p.sodaRedeemed),
+        treatRedeemed: Boolean(p.treatRedeemed)
+      };
+      state.profiles[currentHeroId] = normalizeProfile({
+        ...prev,
+        ...redeemKeep,
+        history: remainingHistory
+      });
       SFX.undo();
       saveState();
       closeAllModals();
@@ -2656,7 +2845,7 @@
         resetStep = 2;
         document.getElementById('reset-title').textContent = `Final Check! (2 of 2)`;
         document.getElementById('reset-desc').textContent =
-          `This will completely erase ${hero.name}'s boss progress, stuffie count, and upgrades. This cannot be undone!`;
+          `This will completely erase ${hero.name}'s boss progress, stuffie count, upgrades, and reward check-offs. This cannot be undone!`;
         document.getElementById('reset-confirm').textContent = `Reset ${hero.name} Now`;
       } else {
         state.profiles[currentHeroId] = defaultProfile();
@@ -2671,6 +2860,155 @@
 
     function closeAllModals() {
       document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
+    }
+
+    /* ==================== REWARDS TRACKING ==================== */
+    function rewardRowHtml(heroId, kind, earned, redeemed) {
+      if (!earned) return '';
+      const isTreat = kind === 'treat';
+      const label = isTreat ? 'Swig Treat' : 'Swig Soda';
+      const img = isTreat ? 'assets/swig-treat.png' : 'assets/swig-soda.png';
+      const field = isTreat ? 'treatRedeemed' : 'sodaRedeemed';
+      const btnLabel = redeemed ? 'Redeemed' : 'Mark Redeemed';
+      const btnCls = redeemed ? 'btn-stitch reward-toggle-btn is-redeemed' : 'btn-stitch reward-toggle-btn';
+      const labelCls = redeemed ? 'reward-row-label redeemed-label' : 'reward-row-label';
+      const check = redeemed
+        ? '<img class="ui-icon ui-icon-sm" src="assets/icon-check.png" alt="" />'
+        : '';
+      return `
+        <div class="reward-row">
+          <span class="${labelCls}">${check}<img class="ui-icon ui-icon-sm" src="${img}" alt="" />${label}</span>
+          <button class="${btnCls}" data-hero="${heroId}" data-field="${field}" data-redeemed="${redeemed ? '1' : '0'}">
+            ${btnLabel}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderRewardsModal() {
+      const list = document.getElementById('rewards-list');
+      let anyEarned = false;
+      list.innerHTML = HEROES.map(hero => {
+        const p = state.profiles[hero.id] || defaultProfile();
+        const rows = [
+          rewardRowHtml(hero.id, 'soda', p.wonPhase1, p.sodaRedeemed),
+          rewardRowHtml(hero.id, 'treat', p.wonPhase2, p.treatRedeemed)
+        ].join('');
+        if (!rows) {
+          return `
+            <div class="reward-hero-block">
+              <h3><img class="hero-thumb" src="${hero.img}" alt="" />${hero.name}</h3>
+              <p class="reward-empty" style="margin:0;">No Swig rewards earned yet.</p>
+            </div>
+          `;
+        }
+        anyEarned = true;
+        return `
+          <div class="reward-hero-block">
+            <h3><img class="hero-thumb" src="${hero.img}" alt="" />${hero.name}</h3>
+            ${rows}
+          </div>
+        `;
+      }).join('');
+
+      if (!anyEarned) {
+        list.insertAdjacentHTML('afterbegin',
+          '<p class="reward-empty">Win Boss 1 Phase 1 for a Swig soda, and Phase 2 for a Swig treat.</p>');
+      }
+
+      list.querySelectorAll('[data-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const heroId = btn.dataset.hero;
+          const field = btn.dataset.field;
+          const p = state.profiles[heroId];
+          if (!p) return;
+          if (field === 'sodaRedeemed' && !p.wonPhase1) return;
+          if (field === 'treatRedeemed' && !p.wonPhase2) return;
+          p[field] = !p[field];
+          saveState();
+          renderRewardsModal();
+          renderSelectScreen();
+          const label = field === 'sodaRedeemed' ? 'Swig soda' : 'Swig treat';
+          showToast(
+            p[field] ? `${HEROES.find(h => h.id === heroId).name}: ${label} redeemed!` : `${HEROES.find(h => h.id === heroId).name}: ${label} marked unredeemed`,
+            p[field] ? 'assets/icon-check.png' : (field === 'sodaRedeemed' ? 'assets/swig-soda.png' : 'assets/swig-treat.png')
+          );
+        });
+      });
+    }
+
+    function openRewardsModal() {
+      renderRewardsModal();
+      document.getElementById('rewards-modal').classList.add('open');
+    }
+
+    /* ==================== LOCAL BACKUP / RESTORE ==================== */
+    function setBackupStatus(msg) {
+      document.getElementById('backup-status').textContent = msg || '';
+    }
+
+    function openBackupModal() {
+      setBackupStatus('');
+      document.getElementById('backup-modal').classList.add('open');
+    }
+
+    function exportBackup() {
+      try {
+        const payload = {
+          app: 'clutter-crusher',
+          exportedAt: new Date().toISOString(),
+          schemaVersion: state.schemaVersion || CURRENT_SCHEMA_VERSION,
+          profiles: state.profiles
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `clutter-crusher-backup-${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setBackupStatus('Backup file downloaded. Keep it somewhere safe (Files, iCloud, etc.).');
+        showToast('Backup exported!', 'assets/icon-check.png');
+      } catch (e) {
+        setBackupStatus('Could not export backup. Try again.');
+      }
+    }
+
+    function importBackupFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== 'object' || !parsed.profiles || typeof parsed.profiles !== 'object') {
+            setBackupStatus('That file is not a valid Clutter Crusher backup.');
+            return;
+          }
+          const confirmed = window.confirm(
+            'Import this backup? It will replace all current hero progress and reward check-offs on this device.'
+          );
+          if (!confirmed) {
+            setBackupStatus('Import canceled.');
+            return;
+          }
+          const { state: migrated } = migrateState(parsed);
+          state = migrated;
+          saveState();
+          currentHeroId = null;
+          closeAllModals();
+          document.getElementById('battle-screen').style.display = 'none';
+          document.getElementById('select-screen').style.display = 'flex';
+          renderSelectScreen();
+          showToast('Backup restored!', 'assets/icon-check.png');
+        } catch (e) {
+          setBackupStatus('Could not read that backup file.');
+        }
+      };
+      reader.onerror = () => setBackupStatus('Could not read that backup file.');
+      reader.readAsText(file);
     }
 
     /* ==================== WIRE UP EVENTS ==================== */
@@ -2689,8 +3027,21 @@
     document.getElementById('act-stuffie').addEventListener('click', handleStuffie);
     document.getElementById('act-upgrades').addEventListener('click', openUpgradesModal);
     document.getElementById('close-upgrades').addEventListener('click', closeAllModals);
+    document.getElementById('btn-rewards').addEventListener('click', openRewardsModal);
+    document.getElementById('close-rewards').addEventListener('click', closeAllModals);
+    document.getElementById('btn-backup').addEventListener('click', openBackupModal);
+    document.getElementById('close-backup').addEventListener('click', closeAllModals);
+    document.getElementById('btn-export-backup').addEventListener('click', exportBackup);
+    document.getElementById('btn-import-backup').addEventListener('click', () => {
+      document.getElementById('backup-file-input').click();
+    });
+    document.getElementById('backup-file-input').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      importBackupFile(file);
+      e.target.value = '';
+    });
 
-    ['upgrades-modal', 'reset-modal'].forEach(id => {
+    ['upgrades-modal', 'reset-modal', 'rewards-modal', 'backup-modal'].forEach(id => {
       document.getElementById(id).addEventListener('click', (e) => {
         if (e.target.id === id) closeAllModals();
       });
